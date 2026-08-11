@@ -99,7 +99,7 @@
       var(--bg);
   }
   .hero-grid{
-    display:grid; grid-template-columns:1.15fr 0.85fr; gap:56px; align-items:center;
+    display:block;
   }
   .eyebrow{
     font-size:0.76rem; letter-spacing:0.16em; text-transform:uppercase;
@@ -255,7 +255,7 @@
     .navlinks{ display:none; }
     .hero{ padding:130px 0 64px; }
     .hero-grid{ grid-template-columns:1fr; gap:40px; }
-    .plate{ order:-1; max-width:320px; margin:0 auto; }
+    .plate{ margin-top:32px !important; }
     .quienes-grid{ grid-template-columns:1fr; gap:36px; }
     .valores-grid{ grid-template-columns:1fr 1fr; }
     .act-grid{ grid-template-columns:1fr; }
@@ -308,32 +308,9 @@
           <a class="btn btn-ghost" href="https://www.instagram.com/araceasperu/" target="_blank" rel="noopener">Síguenos en Instagram</a>
         </div>
       </div>
-      <div class="plate">
-        <svg class="plate-illustration" viewBox="0 0 320 380" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M160 40C160 40 70 110 70 210C70 280 110 330 160 330C210 330 250 280 250 210C250 110 160 40 160 40Z"
-                stroke="#B14B3E" stroke-width="1.5" fill="rgba(177,75,62,0.08)"/>
-          <path d="M160 62C160 62 88 122 88 208C88 268 120 312 160 312C200 312 232 268 232 208C232 122 160 62 160 62Z"
-                stroke="#B14B3E" stroke-width="1" opacity="0.5" fill="none"/>
-          <line x1="160" y1="86" x2="160" y2="330" stroke="#C7A542" stroke-width="1.4"/>
-          <g stroke="#C7A542" stroke-width="0.8" opacity="0.85">
-            <circle cx="160" cy="98" r="2" fill="#C7A542"/>
-            <circle cx="160" cy="112" r="2" fill="#C7A542"/>
-            <circle cx="160" cy="126" r="2" fill="#C7A542"/>
-            <circle cx="160" cy="140" r="2" fill="#C7A542"/>
-            <circle cx="160" cy="154" r="2" fill="#C7A542"/>
-            <circle cx="152" cy="105" r="2" fill="#C7A542"/>
-            <circle cx="168" cy="105" r="2" fill="#C7A542"/>
-            <circle cx="152" cy="119" r="2" fill="#C7A542"/>
-            <circle cx="168" cy="119" r="2" fill="#C7A542"/>
-            <circle cx="152" cy="133" r="2" fill="#C7A542"/>
-            <circle cx="168" cy="133" r="2" fill="#C7A542"/>
-            <circle cx="152" cy="147" r="2" fill="#C7A542"/>
-            <circle cx="168" cy="147" r="2" fill="#C7A542"/>
-          </g>
-          <path d="M62 208C40 208 24 224 24 224" stroke="#EFE9D8" stroke-width="1" opacity="0.35"/>
-          <path d="M258 208C280 208 296 224 296 224" stroke="#EFE9D8" stroke-width="1" opacity="0.35"/>
-        </svg>
-        <div class="plate-caption">Fig. 1 — <em>Spatha et spadix</em>, estructura floral de las aráceas</div>
+      <div class="plate" style="margin-top:52px;">
+        <img class="plate-illustration" src="apa-collage.jpg" alt="Actividades de la Asociación Peruana de Aráceas: expediciones de campo, Expo Nacional de Aráceas y ejemplares de la familia Araceae" style="border-radius:1px;width:100%;">
+        <div class="plate-caption">La comunidad APA — expediciones, ferias y <em class="sp">Anthurium</em> en su hábitat natural</div>
       </div>
     </div>
   </section>
