@@ -99,7 +99,7 @@
       var(--bg);
   }
   .hero-grid{
-    display:block;
+    display:grid; grid-template-columns:1.15fr 0.85fr; gap:56px; align-items:center;
   }
   .eyebrow{
     font-size:0.76rem; letter-spacing:0.16em; text-transform:uppercase;
@@ -255,7 +255,7 @@
     .navlinks{ display:none; }
     .hero{ padding:130px 0 64px; }
     .hero-grid{ grid-template-columns:1fr; gap:40px; }
-    .plate{ margin-top:32px !important; }
+    .plate{ order:-1; max-width:320px; margin:0 auto; }
     .quienes-grid{ grid-template-columns:1fr; gap:36px; }
     .valores-grid{ grid-template-columns:1fr 1fr; }
     .act-grid{ grid-template-columns:1fr; }
@@ -308,8 +308,8 @@
           <a class="btn btn-ghost" href="https://www.instagram.com/araceasperu/" target="_blank" rel="noopener">Síguenos en Instagram</a>
         </div>
       </div>
-      <div class="plate" style="margin-top:52px;">
-        <img class="plate-illustration" src="apa-collage.jpg" alt="Actividades de la Asociación Peruana de Aráceas: expediciones de campo, Expo Nacional de Aráceas y ejemplares de la familia Araceae" style="border-radius:1px;width:100%;">
+      <div class="plate" style="margin-top:0;">
+        <img class="plate-illustration" src="apa-collage.jpg" alt="Actividades de la Asociación Peruana de Aráceas: expediciones de campo, Expo Nacional de Aráceas y ejemplares de la familia Araceae" style="border-radius:1px;width:100%;aspect-ratio:320/300;object-fit:cover;">
         <div class="plate-caption">La comunidad APA — expediciones, ferias y <em class="sp">Anthurium</em> en su hábitat natural</div>
       </div>
     </div>
