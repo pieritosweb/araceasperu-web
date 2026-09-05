@@ -45,17 +45,8 @@
 
 <div id="loginBox">
   <h1 style="font-size:1.3rem;margin-bottom:6px;">Admin APA</h1>
-  <p style="color:var(--ink-dim);font-size:0.85rem;margin-bottom:20px;">Ingresa con tu correo de administrador</p>
-  <div style="text-align:left;margin-bottom:12px;">
-    <label>Correo</label>
-    <input type="email" id="loginEmail" placeholder="tu@correo.com">
-  </div>
-  <div style="text-align:left;margin-bottom:16px;">
-    <label>Contraseña</label>
-    <input type="password" id="loginPassword" placeholder="••••••••">
-  </div>
-  <button class="btn-gold" style="width:100%;" onclick="loginAdmin()">Ingresar</button>
-  <div id="loginMsg" style="font-size:0.82rem;color:var(--spathe);margin-top:12px;"></div>
+  <p id="loginMsg" style="color:var(--ink-dim);font-size:0.85rem;margin-bottom:20px;">Verificando sesión...</p>
+  <a href="/" class="btn-gold" style="display:inline-block;text-decoration:none;padding:10px 20px;">Ir a iniciar sesión</a>
 </div>
 
 <div id="panel">
@@ -119,11 +110,19 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let sesionActual = null;
 
 async function init(){
+  const msg = document.getElementById('loginMsg');
   const { data: { session } } = await sb.auth.getSession();
-  if (session) {
-    const esAdmin = await verificarAdmin(session);
-    if (esAdmin) { sesionActual = session; mostrarPanel(); return; }
+  if (!session) {
+    msg.textContent = 'No has iniciado sesión. Ingresa primero desde la página principal.';
+    return;
   }
+  const esAdmin = await verificarAdmin(session);
+  if (!esAdmin) {
+    msg.textContent = `${session.user.email} no tiene permisos de administrador.`;
+    return;
+  }
+  sesionActual = session;
+  mostrarPanel();
 }
 init();
 
@@ -132,29 +131,9 @@ async function verificarAdmin(session){
   return !error && !!data;
 }
 
-async function loginAdmin(){
-  const email = document.getElementById('loginEmail').value.trim();
-  const password = document.getElementById('loginPassword').value;
-  const msg = document.getElementById('loginMsg');
-  msg.textContent = '';
-  if (!email || !password) { msg.textContent = 'Completa ambos campos.'; return; }
-
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) { msg.textContent = 'Correo o contraseña incorrectos.'; return; }
-
-  const esAdmin = await verificarAdmin(data.session);
-  if (!esAdmin) {
-    msg.textContent = 'Esta cuenta no tiene permisos de administrador.';
-    await sb.auth.signOut();
-    return;
-  }
-  sesionActual = data.session;
-  mostrarPanel();
-}
-
 async function logoutAdmin(){
   await sb.auth.signOut();
-  location.reload();
+  location.href = '/';
 }
 
 function mostrarPanel(){

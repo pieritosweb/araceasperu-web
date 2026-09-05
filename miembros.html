@@ -38,19 +38,8 @@
 <div class="caja">
   <div id="loginArea">
     <h1>🌿 Área de Miembros</h1>
-    <p style="color:var(--ink-dim);font-size:0.85rem;margin-bottom:22px;">
-      Ingresa con las credenciales que te compartió la Asociación.
-    </p>
-    <div class="campo">
-      <label>Correo</label>
-      <input type="email" id="miEmail" placeholder="tu@correo.com">
-    </div>
-    <div class="campo">
-      <label>Contraseña</label>
-      <input type="password" id="miPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')ingresar()">
-    </div>
-    <button onclick="ingresar()">Ingresar</button>
-    <div id="msg"></div>
+    <p id="msg" style="color:var(--ink-dim);font-size:0.85rem;margin-bottom:22px;">Verificando sesión...</p>
+    <a href="/" style="display:inline-block;text-decoration:none;background:var(--gold);color:var(--bg);padding:11px 20px;border-radius:6px;font-weight:700;font-size:0.9rem;">Ir a iniciar sesión</a>
   </div>
 
   <div id="areaMiembro">
@@ -68,29 +57,20 @@ const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 async function init(){
-  const { data: { session } } = await sb.auth.getSession();
-  if (session) await mostrarAreaMiembro(session);
-}
-init();
-
-async function ingresar(){
-  const email = document.getElementById('miEmail').value.trim();
-  const password = document.getElementById('miPassword').value;
   const msg = document.getElementById('msg');
-  msg.textContent = '';
-  if (!email || !password) { msg.textContent = 'Completa ambos campos.'; return; }
-
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) { msg.textContent = 'Correo o contraseña incorrectos.'; return; }
-
-  const { data: perfil } = await sb.from('miembros').select('*').eq('id', data.user.id).maybeSingle();
-  if (!perfil || !perfil.activo) {
-    msg.textContent = 'Tu cuenta no está activa. Contacta a la Asociación.';
-    await sb.auth.signOut();
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    msg.textContent = 'No has iniciado sesión. Ingresa primero desde la página principal.';
     return;
   }
-  await mostrarAreaMiembro(data.session, perfil);
+  const { data: perfil } = await sb.from('miembros').select('*').eq('id', session.user.id).maybeSingle();
+  if (!perfil || !perfil.activo) {
+    msg.textContent = 'Tu cuenta no está activa como miembro, o no tiene un perfil registrado.';
+    return;
+  }
+  await mostrarAreaMiembro(session, perfil);
 }
+init();
 
 async function mostrarAreaMiembro(session, perfilParam){
   let perfil = perfilParam;
@@ -106,7 +86,7 @@ async function mostrarAreaMiembro(session, perfilParam){
 
 async function salir(){
   await sb.auth.signOut();
-  location.reload();
+  location.href = '/';
 }
 </script>
 </body>
