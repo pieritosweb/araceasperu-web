@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Área de Miembros — APA</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12211B; --surface:#1B2E24; --ink:#EFE9D8; --ink-dim:#A9B5A6;
+    --gold:#C7A542; --gold-dim:#8C7A3F; --spathe:#B14B3E; --line:rgba(239,233,216,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font-family:'Inter',sans-serif;
+        display:flex; align-items:center; justify-content:center; padding:20px; }
+  h1{ font-family:'Fraunces',serif; font-weight:600; font-size:1.4rem; margin:0 0 6px; }
+  .caja{ max-width:380px; width:100%; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:36px 28px; }
+  label{ font-size:0.8rem; color:var(--ink-dim); }
+  input{
+    width:100%; padding:11px 12px; background:var(--bg); border:1px solid var(--line);
+    border-radius:6px; color:var(--ink); font-family:'Inter',sans-serif; font-size:0.92rem; margin-top:4px;
+  }
+  .campo{ margin-bottom:16px; }
+  button{
+    width:100%; cursor:pointer; border:none; border-radius:6px; padding:12px; font-weight:700;
+    font-family:'Inter',sans-serif; font-size:0.9rem; background:var(--gold); color:var(--bg); margin-top:6px;
+  }
+  button:hover{ background:#D8B856; }
+  #msg{ font-size:0.82rem; color:var(--spathe); margin-top:12px; min-height:18px; }
+  #areaMiembro{ display:none; text-align:center; }
+  #areaMiembro p{ color:var(--ink-dim); }
+  .salir{ background:none; border:1px solid var(--line); color:var(--ink); margin-top:20px; }
+  .salir:hover{ background:rgba(255,255,255,0.05); }
+</style>
+</head>
+<body>
+
+<div class="caja">
+  <div id="loginArea">
+    <h1>🌿 Área de Miembros</h1>
+    <p style="color:var(--ink-dim);font-size:0.85rem;margin-bottom:22px;">
+      Ingresa con las credenciales que te compartió la Asociación.
+    </p>
+    <div class="campo">
+      <label>Correo</label>
+      <input type="email" id="miEmail" placeholder="tu@correo.com">
+    </div>
+    <div class="campo">
+      <label>Contraseña</label>
+      <input type="password" id="miPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')ingresar()">
+    </div>
+    <button onclick="ingresar()">Ingresar</button>
+    <div id="msg"></div>
+  </div>
+
+  <div id="areaMiembro">
+    <h1 id="saludo">🌿 ¡Hola!</h1>
+    <p>Bienvenido al área de miembros de la Asociación Peruana de Aráceas.</p>
+    <p style="font-size:0.82rem;">Aquí próximamente encontrarás contenido exclusivo, biblioteca técnica, y beneficios de asociado.</p>
+    <button class="salir" onclick="salir()">Cerrar sesión</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://pfymxyyzbhtsznfuvusw.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmeW14eXl6Ymh0c3puZnV2dXN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2MTQ5NzAsImV4cCI6MjEwNDE5MDk3MH0.I2cDGaBEdMWuMOfaKo15BSzbznaP_Q8AzND_Si02K0w";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function init(){
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) await mostrarAreaMiembro(session);
+}
+init();
+
+async function ingresar(){
+  const email = document.getElementById('miEmail').value.trim();
+  const password = document.getElementById('miPassword').value;
+  const msg = document.getElementById('msg');
+  msg.textContent = '';
+  if (!email || !password) { msg.textContent = 'Completa ambos campos.'; return; }
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { msg.textContent = 'Correo o contraseña incorrectos.'; return; }
+
+  const { data: perfil } = await sb.from('miembros').select('*').eq('id', data.user.id).maybeSingle();
+  if (!perfil || !perfil.activo) {
+    msg.textContent = 'Tu cuenta no está activa. Contacta a la Asociación.';
+    await sb.auth.signOut();
+    return;
+  }
+  await mostrarAreaMiembro(data.session, perfil);
+}
+
+async function mostrarAreaMiembro(session, perfilParam){
+  let perfil = perfilParam;
+  if (!perfil) {
+    const { data } = await sb.from('miembros').select('*').eq('id', session.user.id).maybeSingle();
+    perfil = data;
+  }
+  if (!perfil || !perfil.activo) return;
+  document.getElementById('loginArea').style.display = 'none';
+  document.getElementById('areaMiembro').style.display = 'block';
+  document.getElementById('saludo').textContent = `🌿 ¡Hola, ${perfil.nombre.split(' ')[0]}!`;
+}
+
+async function salir(){
+  await sb.auth.signOut();
+  location.reload();
+}
+</script>
+</body>
+</html>

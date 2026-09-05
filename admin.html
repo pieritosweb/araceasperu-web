@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — APA</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12211B; --surface:#1B2E24; --ink:#EFE9D8; --ink-dim:#A9B5A6;
+    --gold:#C7A542; --gold-dim:#8C7A3F; --spathe:#B14B3E; --line:rgba(239,233,216,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:'Inter',sans-serif; }
+  h1,h2{ font-family:'Fraunces',serif; font-weight:600; }
+  .wrap{ max-width:900px; margin:0 auto; padding:32px 20px; }
+  input,select{
+    width:100%; padding:10px 12px; background:var(--surface); border:1px solid var(--line);
+    border-radius:6px; color:var(--ink); font-family:'Inter',sans-serif; font-size:0.92rem; margin-top:4px;
+  }
+  label{ font-size:0.8rem; color:var(--ink-dim); }
+  button{
+    cursor:pointer; border:none; border-radius:6px; padding:10px 18px; font-weight:600;
+    font-family:'Inter',sans-serif; font-size:0.88rem;
+  }
+  .btn-gold{ background:var(--gold); color:var(--bg); }
+  .btn-gold:hover{ background:#D8B856; }
+  .btn-ghost{ background:none; border:1px solid var(--line); color:var(--ink); }
+  #loginBox{
+    max-width:380px; margin:120px auto; background:var(--surface); border:1px solid var(--line);
+    border-radius:8px; padding:32px; text-align:center;
+  }
+  table{ width:100%; border-collapse:collapse; margin-top:20px; }
+  th,td{ text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); font-size:0.88rem; }
+  th{ color:var(--gold); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; }
+  .form-row{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .badge{ font-size:0.72rem; padding:2px 8px; border-radius:10px; }
+  .badge.on{ background:rgba(199,165,66,0.2); color:var(--gold); }
+  .badge.off{ background:rgba(177,75,62,0.2); color:var(--spathe); }
+  #mensaje{ font-size:0.85rem; margin-top:10px; }
+  #panel{ display:none; }
+</style>
+</head>
+<body>
+
+<div id="loginBox">
+  <h1 style="font-size:1.3rem;margin-bottom:6px;">Admin APA</h1>
+  <p style="color:var(--ink-dim);font-size:0.85rem;margin-bottom:20px;">Ingresa con tu correo de administrador</p>
+  <div style="text-align:left;margin-bottom:12px;">
+    <label>Correo</label>
+    <input type="email" id="loginEmail" placeholder="tu@correo.com">
+  </div>
+  <div style="text-align:left;margin-bottom:16px;">
+    <label>Contraseña</label>
+    <input type="password" id="loginPassword" placeholder="••••••••">
+  </div>
+  <button class="btn-gold" style="width:100%;" onclick="loginAdmin()">Ingresar</button>
+  <div id="loginMsg" style="font-size:0.82rem;color:var(--spathe);margin-top:12px;"></div>
+</div>
+
+<div id="panel">
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+      <h1 style="font-size:1.5rem;margin:0;">Miembros — APA</h1>
+      <button class="btn-ghost" onclick="logoutAdmin()">Cerrar sesión</button>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;margin-bottom:24px;">
+      <h2 style="font-size:1.05rem;margin:0 0 16px;">➕ Dar de alta a un nuevo miembro</h2>
+      <div class="form-row">
+        <div>
+          <label>Nombre completo</label>
+          <input type="text" id="nuevoNombre" placeholder="Ej: María Torres">
+        </div>
+        <div>
+          <label>Correo</label>
+          <input type="email" id="nuevoEmail" placeholder="correo@ejemplo.com">
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Categoría (opcional)</label>
+          <select id="nuevaCategoria">
+            <option value="">—</option>
+            <option value="Coleccionista">Coleccionista</option>
+            <option value="Viverista">Viverista / Productor</option>
+            <option value="Investigador">Investigador</option>
+            <option value="Institucional">Institucional</option>
+          </select>
+        </div>
+        <div>
+          <label>Contraseña temporal</label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="nuevaPassword" placeholder="Mín. 6 caracteres">
+            <button type="button" class="btn-ghost" style="white-space:nowrap;" onclick="generarPassword()">🎲 Generar</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn-gold" onclick="crearMiembro()">Crear cuenta</button>
+      <div id="mensaje"></div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;">
+      <h2 style="font-size:1.05rem;margin:0 0 8px;">Miembros registrados</h2>
+      <table>
+        <thead><tr><th>Nombre</th><th>Correo</th><th>Categoría</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody id="tablaMiembros"><tr><td colspan="5" style="color:var(--ink-dim);">Cargando...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://pfymxyyzbhtsznfuvusw.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmeW14eXl6Ymh0c3puZnV2dXN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2MTQ5NzAsImV4cCI6MjEwNDE5MDk3MH0.I2cDGaBEdMWuMOfaKo15BSzbznaP_Q8AzND_Si02K0w";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let sesionActual = null;
+
+async function init(){
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) {
+    const esAdmin = await verificarAdmin(session);
+    if (esAdmin) { sesionActual = session; mostrarPanel(); return; }
+  }
+}
+init();
+
+async function verificarAdmin(session){
+  const { data, error } = await sb.from('apa_admins').select('email').eq('email', session.user.email).maybeSingle();
+  return !error && !!data;
+}
+
+async function loginAdmin(){
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const msg = document.getElementById('loginMsg');
+  msg.textContent = '';
+  if (!email || !password) { msg.textContent = 'Completa ambos campos.'; return; }
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { msg.textContent = 'Correo o contraseña incorrectos.'; return; }
+
+  const esAdmin = await verificarAdmin(data.session);
+  if (!esAdmin) {
+    msg.textContent = 'Esta cuenta no tiene permisos de administrador.';
+    await sb.auth.signOut();
+    return;
+  }
+  sesionActual = data.session;
+  mostrarPanel();
+}
+
+async function logoutAdmin(){
+  await sb.auth.signOut();
+  location.reload();
+}
+
+function mostrarPanel(){
+  document.getElementById('loginBox').style.display = 'none';
+  document.getElementById('panel').style.display = 'block';
+  cargarMiembros();
+}
+
+function generarPassword(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let pass = '';
+  for (let i = 0; i < 10; i++) pass += chars[Math.floor(Math.random() * chars.length)];
+  document.getElementById('nuevaPassword').value = pass;
+}
+
+async function crearMiembro(){
+  const nombre = document.getElementById('nuevoNombre').value.trim();
+  const email = document.getElementById('nuevoEmail').value.trim();
+  const categoria = document.getElementById('nuevaCategoria').value;
+  const password = document.getElementById('nuevaPassword').value;
+  const msgEl = document.getElementById('mensaje');
+  msgEl.style.color = 'var(--spathe)';
+
+  if (!nombre || !email || !password) { msgEl.textContent = 'Completa nombre, correo y contraseña.'; return; }
+
+  msgEl.style.color = 'var(--ink-dim)';
+  msgEl.textContent = 'Creando cuenta...';
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/crear-miembro`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${sesionActual.access_token}`,
+        'apikey': SUPABASE_KEY
+      },
+      body: JSON.stringify({ email, password, nombre, categoria })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msgEl.style.color = 'var(--spathe)';
+      msgEl.textContent = data.error || 'Error al crear la cuenta.';
+      return;
+    }
+    msgEl.style.color = 'var(--gold)';
+    msgEl.textContent = `✅ Cuenta creada. Comparte estas credenciales con ${nombre}: ${email} / ${password}`;
+    document.getElementById('nuevoNombre').value = '';
+    document.getElementById('nuevoEmail').value = '';
+    document.getElementById('nuevaPassword').value = '';
+    cargarMiembros();
+  } catch (e) {
+    msgEl.style.color = 'var(--spathe)';
+    msgEl.textContent = 'Error de conexión.';
+  }
+}
+
+async function cargarMiembros(){
+  const tbody = document.getElementById('tablaMiembros');
+  const { data, error } = await sb.from('miembros').select('*').order('created_at', { ascending: false });
+  if (error || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--ink-dim);">${error ? 'Error al cargar' : 'Todavía no hay miembros registrados'}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map(m => `
+    <tr>
+      <td>${m.nombre}</td>
+      <td>${m.email}</td>
+      <td>${m.categoria || '—'}</td>
+      <td><span class="badge ${m.activo ? 'on' : 'off'}">${m.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td><button class="btn-ghost" style="font-size:0.75rem;padding:4px 10px;" onclick="toggleActivo('${m.id}', ${m.activo})">${m.activo ? 'Desactivar' : 'Reactivar'}</button></td>
+    </tr>`).join('');
+}
+
+async function toggleActivo(id, activoActual){
+  await sb.from('miembros').update({ activo: !activoActual }).eq('id', id);
+  cargarMiembros();
+}
+</script>
+</body>
+</html>
