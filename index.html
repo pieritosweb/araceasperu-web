@@ -82,6 +82,7 @@
   .brand svg{ width:28px; height:28px; }
   .brand-name{ font-family:'Fraunces',serif; font-weight:600; font-size:1.18rem; letter-spacing:0.01em; }
   .navlinks{ display:flex; gap:30px; list-style:none; margin:0; padding:0; }
+  .evento-grid{ display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:center; }
   .navlinks a{
     text-decoration:none; font-size:0.86rem; color:var(--ink-dim);
     letter-spacing:0.02em; transition:color 0.2s;
@@ -268,6 +269,7 @@
     .act-flagship{ grid-row:auto; }
     .unete{ grid-template-columns:1fr; }
     .contact-grid{ grid-template-columns:1fr; gap:32px; }
+    .evento-grid{ grid-template-columns:1fr; gap:24px; }
     section{ padding:64px 0; }
     .objetivo-row{ grid-template-columns:56px 1fr; }
   }
@@ -330,7 +332,7 @@
         <span class="eyebrow">Próximo evento</span>
         <h2>No te lo pierdas.</h2>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;">
+      <div class="evento-grid">
         <div>
           <img src="evento-intercambio-oct.jpg" alt="Intercambio APA — 10 de octubre, 4:00 a 8:00pm, en Campus Corriente Alterna, Av. Paseo de la República 2557, La Victoria" style="width:100%;border-radius:6px;display:block;">
         </div>

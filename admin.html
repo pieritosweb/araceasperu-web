@@ -39,6 +39,12 @@
   .badge.off{ background:rgba(177,75,62,0.2); color:var(--spathe); }
   #mensaje{ font-size:0.85rem; margin-top:10px; }
   #panel{ display:none; }
+  @media (max-width: 640px){
+    .wrap{ padding:20px 14px; }
+    .form-row{ grid-template-columns:1fr; }
+    table{ font-size:0.8rem; }
+    th,td{ padding:8px 6px; }
+  }
 </style>
 </head>
 <body>
@@ -93,10 +99,12 @@
 
     <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;">
       <h2 style="font-size:1.05rem;margin:0 0 8px;">Miembros registrados</h2>
+      <div style="overflow-x:auto;">
       <table>
         <thead><tr><th>Nombre</th><th>Correo</th><th>Categoría</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody id="tablaMiembros"><tr><td colspan="5" style="color:var(--ink-dim);">Cargando...</td></tr></tbody>
       </table>
+      </div>
     </div>
   </div>
 </div>
