@@ -105,32 +105,23 @@
       <div id="msgDatos" class="mensaje-bloque"></div>
     </div>
 
-    <!-- CAMBIAR CORREO -->
-    <div class="bloque">
-      <h2>Cambiar correo</h2>
-      <div class="campo">
-        <label>Correo actual</label>
-        <input type="email" id="campoEmailActual" disabled>
-      </div>
-      <div class="campo">
-        <label>Nuevo correo</label>
-        <input type="email" id="campoEmailNuevo" placeholder="nuevo@correo.com">
-      </div>
-      <button onclick="cambiarCorreo()">Actualizar correo</button>
-      <div id="msgEmail" class="mensaje-bloque"></div>
-    </div>
-
     <!-- CAMBIAR CONTRASEÑA -->
     <div class="bloque">
       <h2>Cambiar contraseña</h2>
       <div class="fila-2">
         <div class="campo">
           <label>Nueva contraseña</label>
-          <input type="password" id="campoPassNueva" placeholder="Mín. 6 caracteres">
+          <div style="position:relative;">
+            <input type="password" id="campoPassNueva" placeholder="Mín. 6 caracteres" style="padding-right:44px;">
+            <button type="button" onclick="toggleVerPassword('campoPassNueva', this)" style="position:absolute;right:4px;top:4px;bottom:4px;background:none;border:none;color:var(--ink-dim);padding:0 10px;font-size:1rem;">👁️</button>
+          </div>
         </div>
         <div class="campo">
           <label>Confirmar contraseña</label>
-          <input type="password" id="campoPassConfirmar" placeholder="Repite la contraseña">
+          <div style="position:relative;">
+            <input type="password" id="campoPassConfirmar" placeholder="Repite la contraseña" style="padding-right:44px;">
+            <button type="button" onclick="toggleVerPassword('campoPassConfirmar', this)" style="position:absolute;right:4px;top:4px;bottom:4px;background:none;border:none;color:var(--ink-dim);padding:0 10px;font-size:1rem;">👁️</button>
+          </div>
         </div>
       </div>
       <button onclick="cambiarPassword()">Actualizar contraseña</button>
@@ -189,7 +180,6 @@ function mostrarAreaMiembro(session, perfil){
   document.getElementById('campoNombre').value = perfil.nombre || '';
   document.getElementById('campoEmprendimiento').value = perfil.nombre_emprendimiento || '';
   document.getElementById('campoCelular').value = perfil.celular || '';
-  document.getElementById('campoEmailActual').value = session.user.email;
 }
 
 async function subirFoto(){
@@ -245,21 +235,11 @@ async function guardarDatos(){
   document.getElementById('saludo').textContent = `🌿 ¡Hola, ${nombre.split(' ')[0]}!`;
 }
 
-async function cambiarCorreo(){
-  const nuevoEmail = document.getElementById('campoEmailNuevo').value.trim();
-  const msgEl = document.getElementById('msgEmail');
-
-  if (!nuevoEmail || !nuevoEmail.includes('@')) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Escribe un correo válido.'; return; }
-
-  msgEl.style.color = 'var(--ink-dim)';
-  msgEl.textContent = 'Actualizando...';
-
-  const { error } = await sb.auth.updateUser({ email: nuevoEmail }, { emailRedirectTo: 'https://araceasperu.org/miembros.html' });
-  if (error) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = error.message || 'Error al cambiar el correo.'; return; }
-
-  msgEl.style.color = 'var(--gold)';
-  msgEl.textContent = '✅ Te enviamos un correo de confirmación a la nueva dirección — el cambio se aplica una vez que lo confirmes ahí.';
-  document.getElementById('campoEmailNuevo').value = '';
+function toggleVerPassword(idCampo, boton){
+  const input = document.getElementById(idCampo);
+  const esOculto = input.type === 'password';
+  input.type = esOculto ? 'text' : 'password';
+  boton.textContent = esOculto ? '🙈' : '👁️';
 }
 
 async function cambiarPassword(){
