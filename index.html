@@ -89,7 +89,7 @@
     margin-bottom:18px;
   }
   .cal-evento-card.pasado{ opacity:0.55; }
-  .cal-evento-card img{ width:100%; border-radius:4px; display:block; aspect-ratio:4/3; object-fit:cover; }
+  .cal-evento-card img{ width:100%; border-radius:4px; display:block; max-height:280px; object-fit:contain; background:var(--bg); }
   .cal-subtitulo{ font-size:0.78rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); font-weight:600; margin:36px 0 16px; }
   .cal-subtitulo:first-child{ margin-top:0; }
   .navlinks a{
@@ -343,7 +343,7 @@
     <div class="wrap">
       <div class="section-head">
         <span class="eyebrow">Calendario</span>
-        <h2>Eventos de la APA.</h2>
+        <h2>Eventos de la APA</h2>
       </div>
       <div id="calendarioEventos" style="color:var(--ink-dim);">Cargando eventos...</div>
     </div>
