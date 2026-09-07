@@ -98,7 +98,7 @@
     <div class="bloque">
       <div class="fila-2">
         <div class="dato-lectura"><span class="lbl">Fecha de afiliación</span><span id="verFechaAfiliacion">—</span></div>
-        <div class="dato-lectura"><span class="lbl">Fecha de expiración</span><span id="verFechaExpiracion">—</span></div>
+        <div class="dato-lectura"><span class="lbl">Vigente hasta</span><span id="verFechaExpiracion">—</span></div>
       </div>
     </div>
 
@@ -408,6 +408,26 @@ async function descargarCertificado(){
     doc.setFontSize(12);
     doc.setTextColor(169, 181, 166);
     doc.text('Conocimiento, conservación y comunidad.', 148.5, 180, { align: 'center' });
+
+    // Sello de vigencia — formato distinto (monoespaciado, recuadro propio,
+    // con código de verificación) para que no sea fácil de editar/falsificar
+    // sin que se note.
+    const vigenteHastaTexto = perfilActual.fecha_expiracion
+      ? new Date(perfilActual.fecha_expiracion + 'T00:00:00').toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+      : 'No registrada';
+    const codigoVerificacion = `APA-${(perfilActual.id || '').toString().slice(-6).toUpperCase().padStart(6, '0')}-${new Date(perfilActual.fecha_afiliacion || Date.now()).getFullYear()}`;
+
+    doc.setDrawColor(177, 75, 62);
+    doc.setLineWidth(0.6);
+    doc.rect(97, 186, 103, 13);
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(240, 179, 170);
+    doc.text(`VIGENTE HASTA: ${vigenteHastaTexto}`, 148.5, 192, { align: 'center' });
+    doc.setFontSize(7);
+    doc.setFont('courier', 'normal');
+    doc.text(`Cód. de verificación: ${codigoVerificacion}`, 148.5, 197, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
 
     doc.save(`Certificado_APA_${perfilActual.nombre.replace(/\s+/g, '_')}.pdf`);
     msgEl.style.color = 'var(--gold)';

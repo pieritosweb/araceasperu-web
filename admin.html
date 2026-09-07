@@ -90,13 +90,14 @@
     <!-- TAB MIEMBROS -->
     <div id="tab-miembros" class="tab-content">
     <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;margin-bottom:24px;">
-      <h2 style="font-size:1.05rem;margin:0 0 16px;">➕ Dar de alta a un nuevo miembro</h2>
+      <h2 style="font-size:1.05rem;margin:0 0 16px;" id="tituloFormMiembro">➕ Dar de alta a un nuevo miembro</h2>
+      <input type="hidden" id="miembroEditandoId">
       <div class="form-row">
         <div>
           <label>Nombre completo</label>
           <input type="text" id="nuevoNombre" placeholder="Ej: María Torres">
         </div>
-        <div>
+        <div id="contenedorEmailMiembro">
           <label>Correo</label>
           <input type="email" id="nuevoEmail" placeholder="correo@ejemplo.com">
         </div>
@@ -112,7 +113,7 @@
             <option value="Institucional">Institucional</option>
           </select>
         </div>
-        <div>
+        <div id="contenedorPasswordMiembro">
           <label>Contraseña temporal</label>
           <div style="display:flex;gap:6px;">
             <input type="text" id="nuevaPassword" placeholder="Mín. 6 caracteres">
@@ -127,10 +128,18 @@
         </div>
         <div>
           <label>Fecha de afiliación</label>
-          <input type="date" id="nuevaFechaAfiliacion">
+          <input type="date" id="nuevaFechaAfiliacion" onchange="calcularVigenteHasta()">
         </div>
       </div>
-      <button class="btn-gold" onclick="crearMiembro()">Crear cuenta</button>
+      <div class="form-row">
+        <div>
+          <label>Vigente hasta (365 días desde la afiliación, editable)</label>
+          <input type="date" id="nuevaVigenteHasta">
+        </div>
+        <div></div>
+      </div>
+      <button class="btn-gold" id="btnCrearMiembro" onclick="crearMiembro()">Crear cuenta</button>
+      <button class="btn-ghost" id="btnCancelarEdicionMiembro" style="display:none;margin-left:8px;" onclick="cancelarEdicionMiembro()">Cancelar</button>
       <div id="mensaje"></div>
     </div>
 
@@ -138,7 +147,7 @@
       <h2 style="font-size:1.05rem;margin:0 0 8px;">Miembros registrados</h2>
       <div style="overflow-x:auto;">
       <table>
-        <thead><tr><th>Nombre</th><th>Emprendimiento</th><th>Correo</th><th>Categoría</th><th>Afiliación</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Nombre</th><th>Emprendimiento</th><th>Correo</th><th>Categoría</th><th>Afiliación</th><th>Vigente hasta</th><th>Registrado</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody id="tablaMiembros"><tr><td colspan="5" style="color:var(--ink-dim);">Cargando...</td></tr></tbody>
       </table>
       </div>
@@ -243,6 +252,15 @@ async function init(){
 }
 init();
 document.getElementById('nuevaFechaAfiliacion').value = new Date().toISOString().slice(0, 10);
+calcularVigenteHasta();
+
+function calcularVigenteHasta(){
+  const fechaAf = document.getElementById('nuevaFechaAfiliacion').value;
+  if (!fechaAf) return;
+  const fecha = new Date(fechaAf + 'T00:00:00');
+  fecha.setDate(fecha.getDate() + 365);
+  document.getElementById('nuevaVigenteHasta').value = fecha.toISOString().slice(0, 10);
+}
 
 async function verificarAdmin(session){
   const { data, error } = await sb.from('apa_admins').select('email').eq('email', session.user.email).maybeSingle();
@@ -428,16 +446,42 @@ function generarPassword(){
 }
 
 async function crearMiembro(){
+  const idEditando = document.getElementById('miembroEditandoId').value;
   const nombre = document.getElementById('nuevoNombre').value.trim();
-  const email = document.getElementById('nuevoEmail').value.trim();
   const categoria = document.getElementById('nuevaCategoria').value;
-  const password = document.getElementById('nuevaPassword').value;
   const emprendimiento = document.getElementById('nuevoEmprendimiento').value.trim();
   const fechaAfiliacion = document.getElementById('nuevaFechaAfiliacion').value;
+  const vigenteHasta = document.getElementById('nuevaVigenteHasta').value;
   const msgEl = document.getElementById('mensaje');
   msgEl.style.color = 'var(--spathe)';
 
-  if (!nombre || !email || !password || !categoria) { msgEl.textContent = 'Completa nombre, correo, contraseña y categoría.'; return; }
+  if (!nombre || !categoria) { msgEl.textContent = 'Completa nombre y categoría.'; return; }
+
+  // MODO EDICIÓN: solo actualiza los datos del perfil, no toca correo/contraseña
+  if (idEditando) {
+    msgEl.style.color = 'var(--ink-dim)';
+    msgEl.textContent = 'Guardando cambios...';
+    const { error } = await sb.from('miembros').update({
+      nombre, categoria,
+      nombre_emprendimiento: emprendimiento || null,
+      fecha_afiliacion: fechaAfiliacion || null,
+      fecha_expiracion: vigenteHasta || null
+    }).eq('id', idEditando);
+
+    if (error) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Error al guardar los cambios.'; return; }
+
+    msgEl.style.color = 'var(--gold)';
+    msgEl.textContent = `✅ Datos de ${nombre} actualizados.`;
+    cancelarEdicionMiembro();
+    cargarMiembros();
+    return;
+  }
+
+  // MODO CREACIÓN: crea la cuenta con correo y contraseña
+  const email = document.getElementById('nuevoEmail').value.trim();
+  const password = document.getElementById('nuevaPassword').value;
+
+  if (!email || !password) { msgEl.textContent = 'Completa correo y contraseña.'; return; }
 
   msgEl.style.color = 'var(--ink-dim)';
   msgEl.textContent = 'Creando cuenta...';
@@ -450,7 +494,7 @@ async function crearMiembro(){
         'Authorization': `Bearer ${sesionActual.access_token}`,
         'apikey': SUPABASE_KEY
       },
-      body: JSON.stringify({ email, password, nombre, categoria, nombre_emprendimiento: emprendimiento || null, fecha_afiliacion: fechaAfiliacion || null })
+      body: JSON.stringify({ email, password, nombre, categoria, nombre_emprendimiento: emprendimiento || null, fecha_afiliacion: fechaAfiliacion || null, fecha_expiracion: vigenteHasta || null })
     });
     const data = await res.json();
     if (!res.ok) {
@@ -487,11 +531,49 @@ async function crearMiembro(){
   }
 }
 
+async function editarMiembro(id){
+  const { data } = await sb.from('miembros').select('*').eq('id', id).maybeSingle();
+  if (!data) return;
+
+  document.getElementById('miembroEditandoId').value = data.id;
+  document.getElementById('nuevoNombre').value = data.nombre || '';
+  document.getElementById('nuevaCategoria').value = data.categoria || '';
+  document.getElementById('nuevoEmprendimiento').value = data.nombre_emprendimiento || '';
+  document.getElementById('nuevaFechaAfiliacion').value = data.fecha_afiliacion || '';
+  document.getElementById('nuevaVigenteHasta').value = data.fecha_expiracion || '';
+
+  document.getElementById('contenedorEmailMiembro').style.display = 'none';
+  document.getElementById('contenedorPasswordMiembro').style.display = 'none';
+  document.getElementById('tituloFormMiembro').textContent = `✏️ Editando a ${data.nombre}`;
+  document.getElementById('btnCrearMiembro').textContent = 'Guardar cambios';
+  document.getElementById('btnCancelarEdicionMiembro').style.display = 'inline-flex';
+  document.getElementById('mensaje').textContent = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelarEdicionMiembro(){
+  document.getElementById('miembroEditandoId').value = '';
+  document.getElementById('nuevoNombre').value = '';
+  document.getElementById('nuevoEmail').value = '';
+  document.getElementById('nuevaPassword').value = '';
+  document.getElementById('nuevaCategoria').value = '';
+  document.getElementById('nuevoEmprendimiento').value = '';
+  document.getElementById('nuevaFechaAfiliacion').value = new Date().toISOString().slice(0, 10);
+  calcularVigenteHasta();
+
+  document.getElementById('contenedorEmailMiembro').style.display = 'block';
+  document.getElementById('contenedorPasswordMiembro').style.display = 'block';
+  document.getElementById('tituloFormMiembro').textContent = '➕ Dar de alta a un nuevo miembro';
+  document.getElementById('btnCrearMiembro').textContent = 'Crear cuenta';
+  document.getElementById('btnCancelarEdicionMiembro').style.display = 'none';
+  document.getElementById('mensaje').textContent = '';
+}
+
 async function cargarMiembros(){
   const tbody = document.getElementById('tablaMiembros');
   const { data, error } = await sb.from('miembros').select('*').order('created_at', { ascending: false });
   if (error || !data.length) {
-    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--ink-dim);">${error ? 'Error al cargar' : 'Todavía no hay miembros registrados'}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" style="color:var(--ink-dim);">${error ? 'Error al cargar' : 'Todavía no hay miembros registrados'}</td></tr>`;
     return;
   }
   tbody.innerHTML = data.map(m => `
@@ -501,9 +583,12 @@ async function cargarMiembros(){
       <td>${m.email}</td>
       <td>${m.categoria || '—'}</td>
       <td>${m.fecha_afiliacion ? new Date(m.fecha_afiliacion + 'T00:00:00').toLocaleDateString('es-PE') : '—'}</td>
+      <td>${m.fecha_expiracion ? new Date(m.fecha_expiracion + 'T00:00:00').toLocaleDateString('es-PE') : '—'}</td>
+      <td>${m.created_at ? new Date(m.created_at).toLocaleDateString('es-PE') : '—'}</td>
       <td><span class="badge ${m.activo ? 'on' : 'off'}">${m.activo ? 'Activo' : 'Inactivo'}</span></td>
       <td>
-        <button class="btn-ghost" style="font-size:0.75rem;padding:4px 10px;" onclick="toggleActivo('${m.id}', ${m.activo})">${m.activo ? 'Desactivar' : 'Reactivar'}</button>
+        <button class="btn-ghost" style="font-size:0.75rem;padding:4px 10px;" onclick="editarMiembro('${m.id}')">Editar</button>
+        <button class="btn-ghost" style="font-size:0.75rem;padding:4px 10px;margin-left:6px;" onclick="toggleActivo('${m.id}', ${m.activo})">${m.activo ? 'Desactivar' : 'Reactivar'}</button>
         <button class="btn-ghost" style="font-size:0.75rem;padding:4px 10px;color:var(--spathe);border-color:var(--spathe);margin-left:6px;" onclick="eliminarMiembro('${m.id}', '${(m.nombre||'').replace(/'/g,"\\'")}')">Eliminar</button>
       </td>
     </tr>`).join('');
