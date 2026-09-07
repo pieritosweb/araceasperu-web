@@ -57,9 +57,12 @@
 
 <div id="panel">
   <div class="wrap">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+    <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
       <h1 style="font-size:1.5rem;margin:0;">Miembros — APA</h1>
-      <button class="btn-ghost" onclick="logoutAdmin()">Cerrar sesión</button>
+      <div style="display:flex;gap:10px;">
+        <a href="/" class="btn-ghost" style="text-decoration:none;">← Volver al sitio</a>
+        <button class="btn-ghost" onclick="logoutAdmin()">Cerrar sesión</button>
+      </div>
     </div>
 
     <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;margin-bottom:24px;">
@@ -93,6 +96,16 @@
           </div>
         </div>
       </div>
+      <div class="form-row">
+        <div>
+          <label>Nombre de emprendimiento (opcional)</label>
+          <input type="text" id="nuevoEmprendimiento" placeholder="Ej: Vivero Las Hojas">
+        </div>
+        <div>
+          <label>Fecha de afiliación</label>
+          <input type="date" id="nuevaFechaAfiliacion">
+        </div>
+      </div>
       <button class="btn-gold" onclick="crearMiembro()">Crear cuenta</button>
       <div id="mensaje"></div>
     </div>
@@ -101,7 +114,7 @@
       <h2 style="font-size:1.05rem;margin:0 0 8px;">Miembros registrados</h2>
       <div style="overflow-x:auto;">
       <table>
-        <thead><tr><th>Nombre</th><th>Correo</th><th>Categoría</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Nombre</th><th>Emprendimiento</th><th>Correo</th><th>Categoría</th><th>Afiliación</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody id="tablaMiembros"><tr><td colspan="5" style="color:var(--ink-dim);">Cargando...</td></tr></tbody>
       </table>
       </div>
@@ -133,6 +146,7 @@ async function init(){
   mostrarPanel();
 }
 init();
+document.getElementById('nuevaFechaAfiliacion').value = new Date().toISOString().slice(0, 10);
 
 async function verificarAdmin(session){
   const { data, error } = await sb.from('apa_admins').select('email').eq('email', session.user.email).maybeSingle();
@@ -162,6 +176,8 @@ async function crearMiembro(){
   const email = document.getElementById('nuevoEmail').value.trim();
   const categoria = document.getElementById('nuevaCategoria').value;
   const password = document.getElementById('nuevaPassword').value;
+  const emprendimiento = document.getElementById('nuevoEmprendimiento').value.trim();
+  const fechaAfiliacion = document.getElementById('nuevaFechaAfiliacion').value;
   const msgEl = document.getElementById('mensaje');
   msgEl.style.color = 'var(--spathe)';
 
@@ -178,7 +194,7 @@ async function crearMiembro(){
         'Authorization': `Bearer ${sesionActual.access_token}`,
         'apikey': SUPABASE_KEY
       },
-      body: JSON.stringify({ email, password, nombre, categoria })
+      body: JSON.stringify({ email, password, nombre, categoria, nombre_emprendimiento: emprendimiento || null, fecha_afiliacion: fechaAfiliacion || null })
     });
     const data = await res.json();
     if (!res.ok) {
@@ -191,6 +207,8 @@ async function crearMiembro(){
     document.getElementById('nuevoNombre').value = '';
     document.getElementById('nuevoEmail').value = '';
     document.getElementById('nuevaPassword').value = '';
+    document.getElementById('nuevoEmprendimiento').value = '';
+    document.getElementById('nuevaFechaAfiliacion').value = '';
     cargarMiembros();
   } catch (e) {
     msgEl.style.color = 'var(--spathe)';
@@ -202,14 +220,16 @@ async function cargarMiembros(){
   const tbody = document.getElementById('tablaMiembros');
   const { data, error } = await sb.from('miembros').select('*').order('created_at', { ascending: false });
   if (error || !data.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--ink-dim);">${error ? 'Error al cargar' : 'Todavía no hay miembros registrados'}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--ink-dim);">${error ? 'Error al cargar' : 'Todavía no hay miembros registrados'}</td></tr>`;
     return;
   }
   tbody.innerHTML = data.map(m => `
     <tr>
       <td>${m.nombre}</td>
+      <td>${m.nombre_emprendimiento || '—'}</td>
       <td>${m.email}</td>
       <td>${m.categoria || '—'}</td>
+      <td>${m.fecha_afiliacion ? new Date(m.fecha_afiliacion + 'T00:00:00').toLocaleDateString('es-PE') : '—'}</td>
       <td><span class="badge ${m.activo ? 'on' : 'off'}">${m.activo ? 'Activo' : 'Inactivo'}</span></td>
       <td><button class="btn-ghost" style="font-size:0.75rem;padding:4px 10px;" onclick="toggleActivo('${m.id}', ${m.activo})">${m.activo ? 'Desactivar' : 'Reactivar'}</button></td>
     </tr>`).join('');

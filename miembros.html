@@ -12,30 +12,49 @@
   }
   *{box-sizing:border-box;}
   body{ margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font-family:'Inter',sans-serif;
-        display:flex; align-items:center; justify-content:center; padding:20px; }
+        display:flex; align-items:flex-start; justify-content:center; padding:32px 20px; }
   h1{ font-family:'Fraunces',serif; font-weight:600; font-size:1.4rem; margin:0 0 6px; }
+  h2{ font-family:'Fraunces',serif; font-weight:600; font-size:1.05rem; margin:0 0 14px; }
   .caja{ max-width:380px; width:100%; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:36px 28px; }
-  label{ font-size:0.8rem; color:var(--ink-dim); }
-  input{
+  .caja-ancha{ max-width:640px; }
+  label{ font-size:0.8rem; color:var(--ink-dim); display:block; margin-bottom:4px; }
+  input, select{
     width:100%; padding:11px 12px; background:var(--bg); border:1px solid var(--line);
-    border-radius:6px; color:var(--ink); font-family:'Inter',sans-serif; font-size:0.92rem; margin-top:4px;
+    border-radius:6px; color:var(--ink); font-family:'Inter',sans-serif; font-size:0.92rem;
   }
+  input:disabled{ opacity:0.6; }
   .campo{ margin-bottom:16px; }
+  .fila-2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
   button{
-    width:100%; cursor:pointer; border:none; border-radius:6px; padding:12px; font-weight:700;
-    font-family:'Inter',sans-serif; font-size:0.9rem; background:var(--gold); color:var(--bg); margin-top:6px;
+    cursor:pointer; border:none; border-radius:6px; padding:12px 20px; font-weight:700;
+    font-family:'Inter',sans-serif; font-size:0.9rem; background:var(--gold); color:var(--bg);
   }
   button:hover{ background:#D8B856; }
   #msg{ font-size:0.82rem; color:var(--spathe); margin-top:12px; min-height:18px; }
-  #areaMiembro{ display:none; text-align:center; }
+  #areaMiembro{ display:none; }
   #areaMiembro p{ color:var(--ink-dim); }
-  .salir{ background:none; border:1px solid var(--line); color:var(--ink); margin-top:20px; }
+  .salir{ background:none; border:1px solid var(--line); color:var(--ink); margin-top:8px; }
   .salir:hover{ background:rgba(255,255,255,0.05); }
+  .bloque{ border-top:1px solid var(--line); margin-top:28px; padding-top:24px; }
+  .bloque:first-of-type{ border-top:none; margin-top:0; padding-top:0; }
+  .mensaje-bloque{ font-size:0.8rem; margin-top:10px; min-height:16px; }
+  .foto-perfil{
+    width:88px; height:88px; border-radius:50%; object-fit:cover; background:var(--bg);
+    border:2px solid var(--gold-dim); display:block;
+  }
+  .fila-foto{ display:flex; align-items:center; gap:18px; margin-bottom:8px; }
+  .btn-ghost-chico{
+    background:none; border:1px solid var(--line); color:var(--ink); padding:8px 14px; font-size:0.8rem; font-weight:600;
+  }
+  .btn-ghost-chico:hover{ border-color:var(--gold); color:var(--gold); background:none; }
+  .dato-lectura{ font-size:0.92rem; }
+  .dato-lectura .lbl{ display:block; font-size:0.75rem; color:var(--ink-dim); margin-bottom:2px; }
+  @media (max-width: 640px){ .fila-2{ grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 
-<div class="caja">
+<div class="caja" id="cajaPrincipal">
   <div id="loginArea">
     <h1>🌿 Área de Miembros</h1>
     <p id="msg" style="color:var(--ink-dim);font-size:0.85rem;margin-bottom:22px;">Verificando sesión...</p>
@@ -43,10 +62,85 @@
   </div>
 
   <div id="areaMiembro">
-    <h1 id="saludo">🌿 ¡Hola!</h1>
-    <p>Bienvenido al área de miembros de la Asociación Peruana de Aráceas.</p>
-    <p style="font-size:0.82rem;">Aquí próximamente encontrarás contenido exclusivo, biblioteca técnica, y beneficios de asociado.</p>
-    <button class="salir" onclick="salir()">Cerrar sesión</button>
+
+    <!-- SALUDO Y FOTO -->
+    <div class="bloque">
+      <div class="fila-foto">
+        <img id="fotoPreview" class="foto-perfil" src="" alt="">
+        <div>
+          <h1 id="saludo" style="margin-bottom:8px;">🌿 ¡Hola!</h1>
+          <input type="file" id="inputFoto" accept="image/*" style="display:none;" onchange="subirFoto()">
+          <button type="button" class="btn-ghost-chico" onclick="document.getElementById('inputFoto').click()">📷 Cambiar foto</button>
+        </div>
+      </div>
+      <div id="msgFoto" class="mensaje-bloque"></div>
+    </div>
+
+    <!-- FECHAS (solo lectura) -->
+    <div class="bloque">
+      <div class="fila-2">
+        <div class="dato-lectura"><span class="lbl">Fecha de afiliación</span><span id="verFechaAfiliacion">—</span></div>
+        <div class="dato-lectura"><span class="lbl">Fecha de expiración</span><span id="verFechaExpiracion">—</span></div>
+      </div>
+    </div>
+
+    <!-- DATOS PERSONALES -->
+    <div class="bloque">
+      <h2>Mis datos</h2>
+      <div class="campo">
+        <label>Nombre completo</label>
+        <input type="text" id="campoNombre">
+      </div>
+      <div class="fila-2">
+        <div class="campo">
+          <label>Nombre de emprendimiento</label>
+          <input type="text" id="campoEmprendimiento" placeholder="Opcional">
+        </div>
+        <div class="campo">
+          <label>Celular de contacto</label>
+          <input type="text" id="campoCelular" placeholder="Ej: 987654321">
+        </div>
+      </div>
+      <button onclick="guardarDatos()">Guardar cambios</button>
+      <div id="msgDatos" class="mensaje-bloque"></div>
+    </div>
+
+    <!-- CAMBIAR CORREO -->
+    <div class="bloque">
+      <h2>Cambiar correo</h2>
+      <div class="campo">
+        <label>Correo actual</label>
+        <input type="email" id="campoEmailActual" disabled>
+      </div>
+      <div class="campo">
+        <label>Nuevo correo</label>
+        <input type="email" id="campoEmailNuevo" placeholder="nuevo@correo.com">
+      </div>
+      <button onclick="cambiarCorreo()">Actualizar correo</button>
+      <div id="msgEmail" class="mensaje-bloque"></div>
+    </div>
+
+    <!-- CAMBIAR CONTRASEÑA -->
+    <div class="bloque">
+      <h2>Cambiar contraseña</h2>
+      <div class="fila-2">
+        <div class="campo">
+          <label>Nueva contraseña</label>
+          <input type="password" id="campoPassNueva" placeholder="Mín. 6 caracteres">
+        </div>
+        <div class="campo">
+          <label>Confirmar contraseña</label>
+          <input type="password" id="campoPassConfirmar" placeholder="Repite la contraseña">
+        </div>
+      </div>
+      <button onclick="cambiarPassword()">Actualizar contraseña</button>
+      <div id="msgPassword" class="mensaje-bloque"></div>
+    </div>
+
+    <div class="bloque">
+      <button class="salir" style="width:100%;" onclick="salir()">Cerrar sesión</button>
+      <a href="/" style="display:block;margin-top:12px;text-align:center;text-decoration:none;color:var(--ink-dim);font-size:0.85rem;">← Volver al sitio</a>
+    </div>
   </div>
 </div>
 
@@ -55,6 +149,9 @@
 const SUPABASE_URL = "https://pfymxyyzbhtsznfuvusw.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmeW14eXl6Ymh0c3puZnV2dXN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2MTQ5NzAsImV4cCI6MjEwNDE5MDk3MH0.I2cDGaBEdMWuMOfaKo15BSzbznaP_Q8AzND_Si02K0w";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let perfilActual = null;
+let sesionActual = null;
 
 async function init(){
   const msg = document.getElementById('msg');
@@ -68,20 +165,121 @@ async function init(){
     msg.textContent = 'Tu cuenta no está activa como miembro, o no tiene un perfil registrado.';
     return;
   }
-  await mostrarAreaMiembro(session, perfil);
+  sesionActual = session;
+  mostrarAreaMiembro(session, perfil);
 }
 init();
 
-async function mostrarAreaMiembro(session, perfilParam){
-  let perfil = perfilParam;
-  if (!perfil) {
-    const { data } = await sb.from('miembros').select('*').eq('id', session.user.id).maybeSingle();
-    perfil = data;
-  }
-  if (!perfil || !perfil.activo) return;
+const AVATAR_DEFECTO = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88"><rect width="88" height="88" fill="#1B2E24"/>
+  <text x="44" y="56" font-size="36" text-anchor="middle" fill="#C7A542" font-family="sans-serif">🌿</text></svg>
+`);
+
+function mostrarAreaMiembro(session, perfil){
+  perfilActual = perfil;
+  document.getElementById('cajaPrincipal').classList.add('caja-ancha');
   document.getElementById('loginArea').style.display = 'none';
   document.getElementById('areaMiembro').style.display = 'block';
+
   document.getElementById('saludo').textContent = `🌿 ¡Hola, ${perfil.nombre.split(' ')[0]}!`;
+  document.getElementById('fotoPreview').src = perfil.foto_url || AVATAR_DEFECTO;
+  document.getElementById('verFechaAfiliacion').textContent = perfil.fecha_afiliacion ? new Date(perfil.fecha_afiliacion + 'T00:00:00').toLocaleDateString('es-PE') : 'No registrada';
+  document.getElementById('verFechaExpiracion').textContent = perfil.fecha_expiracion ? new Date(perfil.fecha_expiracion + 'T00:00:00').toLocaleDateString('es-PE') : 'No registrada';
+
+  document.getElementById('campoNombre').value = perfil.nombre || '';
+  document.getElementById('campoEmprendimiento').value = perfil.nombre_emprendimiento || '';
+  document.getElementById('campoCelular').value = perfil.celular || '';
+  document.getElementById('campoEmailActual').value = session.user.email;
+}
+
+async function subirFoto(){
+  const input = document.getElementById('inputFoto');
+  const archivo = input.files[0];
+  const msgEl = document.getElementById('msgFoto');
+  if (!archivo) return;
+  if (!archivo.type.startsWith('image/')) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Elige un archivo de imagen.'; return; }
+
+  msgEl.style.color = 'var(--ink-dim)';
+  msgEl.textContent = 'Subiendo foto...';
+
+  try {
+    const ext = archivo.name.split('.').pop();
+    const ruta = `${sesionActual.user.id}/foto.${ext}`;
+    const { error: errorSubida } = await sb.storage.from('miembros-fotos').upload(ruta, archivo, { upsert: true });
+    if (errorSubida) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Error al subir la foto.'; return; }
+
+    const { data: urlData } = sb.storage.from('miembros-fotos').getPublicUrl(ruta);
+    const fotoUrlConCache = `${urlData.publicUrl}?t=${Date.now()}`;
+
+    const { error: errorUpdate } = await sb.from('miembros').update({ foto_url: urlData.publicUrl }).eq('id', sesionActual.user.id);
+    if (errorUpdate) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'La foto se subió, pero no se pudo guardar en tu perfil.'; return; }
+
+    document.getElementById('fotoPreview').src = fotoUrlConCache;
+    msgEl.style.color = 'var(--gold)';
+    msgEl.textContent = '✅ Foto actualizada.';
+  } catch (e) {
+    msgEl.style.color = 'var(--spathe)';
+    msgEl.textContent = 'Error al subir la foto.';
+  }
+}
+
+async function guardarDatos(){
+  const nombre = document.getElementById('campoNombre').value.trim();
+  const emprendimiento = document.getElementById('campoEmprendimiento').value.trim();
+  const celular = document.getElementById('campoCelular').value.trim();
+  const msgEl = document.getElementById('msgDatos');
+
+  if (!nombre) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'El nombre no puede estar vacío.'; return; }
+
+  msgEl.style.color = 'var(--ink-dim)';
+  msgEl.textContent = 'Guardando...';
+
+  const { error } = await sb.from('miembros').update({
+    nombre, nombre_emprendimiento: emprendimiento || null, celular: celular || null
+  }).eq('id', sesionActual.user.id);
+
+  if (error) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Error al guardar.'; return; }
+
+  msgEl.style.color = 'var(--gold)';
+  msgEl.textContent = '✅ Datos actualizados.';
+  document.getElementById('saludo').textContent = `🌿 ¡Hola, ${nombre.split(' ')[0]}!`;
+}
+
+async function cambiarCorreo(){
+  const nuevoEmail = document.getElementById('campoEmailNuevo').value.trim();
+  const msgEl = document.getElementById('msgEmail');
+
+  if (!nuevoEmail || !nuevoEmail.includes('@')) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Escribe un correo válido.'; return; }
+
+  msgEl.style.color = 'var(--ink-dim)';
+  msgEl.textContent = 'Actualizando...';
+
+  const { error } = await sb.auth.updateUser({ email: nuevoEmail });
+  if (error) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = error.message || 'Error al cambiar el correo.'; return; }
+
+  msgEl.style.color = 'var(--gold)';
+  msgEl.textContent = '✅ Te enviamos un correo de confirmación a la nueva dirección — el cambio se aplica una vez que lo confirmes ahí.';
+  document.getElementById('campoEmailNuevo').value = '';
+}
+
+async function cambiarPassword(){
+  const nueva = document.getElementById('campoPassNueva').value;
+  const confirmar = document.getElementById('campoPassConfirmar').value;
+  const msgEl = document.getElementById('msgPassword');
+
+  if (!nueva || nueva.length < 6) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'La contraseña debe tener al menos 6 caracteres.'; return; }
+  if (nueva !== confirmar) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Las contraseñas no coinciden.'; return; }
+
+  msgEl.style.color = 'var(--ink-dim)';
+  msgEl.textContent = 'Actualizando...';
+
+  const { error } = await sb.auth.updateUser({ password: nueva });
+  if (error) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = error.message || 'Error al cambiar la contraseña.'; return; }
+
+  msgEl.style.color = 'var(--gold)';
+  msgEl.textContent = '✅ Contraseña actualizada.';
+  document.getElementById('campoPassNueva').value = '';
+  document.getElementById('campoPassConfirmar').value = '';
 }
 
 async function salir(){
