@@ -170,13 +170,18 @@
             <input type="date" id="eventoFecha">
           </div>
           <div>
-            <label>Horario (texto libre)</label>
-            <input type="text" id="eventoHora" placeholder="Ej: 4:00 - 8:00 pm">
+            <label>Horario</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="eventoHoraInicio" style="flex:1;"></select>
+              <span style="color:var(--ink-dim);">a</span>
+              <select id="eventoHoraFin" style="flex:1;"></select>
+            </div>
           </div>
         </div>
         <div class="campo" style="margin-bottom:14px;">
           <label>Ubicación</label>
-          <input type="text" id="eventoUbicacion" placeholder="Ej: Campus Corriente Alterna, Av. Paseo de la República 2557">
+          <input type="text" id="eventoUbicacion" list="listaUbicaciones" placeholder="Ej: Campus Corriente Alterna, Av. Paseo de la República 2557" autocomplete="off">
+          <datalist id="listaUbicaciones"></datalist>
         </div>
         <div class="campo" style="margin-bottom:14px;">
           <label>Descripción</label>
@@ -309,8 +314,35 @@ function cambiarTab(tab){
 // EVENTOS
 // ============================================================
 
+const OPCIONES_HORA = (() => {
+  const opciones = [];
+  for (let h = 6; h <= 23; h++) {
+    for (const min of [0, 30]) {
+      const fecha = new Date(2000, 0, 1, h, min);
+      const texto = fecha.toLocaleTimeString('es-PE', { hour: 'numeric', minute: '2-digit', hour12: true }).replace('a. m.', 'am').replace('p. m.', 'pm');
+      opciones.push(texto);
+    }
+  }
+  return opciones;
+})();
+
+function llenarDropdownsHora(){
+  const html = '<option value="">—</option>' + OPCIONES_HORA.map(h => `<option value="${h}">${h}</option>`).join('');
+  document.getElementById('eventoHoraInicio').innerHTML = html;
+  document.getElementById('eventoHoraFin').innerHTML = html;
+}
+llenarDropdownsHora();
+
+async function llenarUbicacionesRecordadas(){
+  const { data } = await sb.from('eventos').select('ubicacion').not('ubicacion', 'is', null);
+  if (!data) return;
+  const unicas = [...new Set(data.map(e => e.ubicacion).filter(Boolean))];
+  document.getElementById('listaUbicaciones').innerHTML = unicas.map(u => `<option value="${u}"></option>`).join('');
+}
+
 async function cargarEventosAdmin(){
   const cont = document.getElementById('listaEventosAdmin');
+  llenarUbicacionesRecordadas();
   const { data, error } = await sb.from('eventos').select('*').order('fecha', { ascending: false });
   if (error || !data.length) { cont.innerHTML = `<p style="color:var(--ink-dim);">${error ? 'Error al cargar' : 'Todavía no hay eventos registrados'}</p>`; return; }
 
@@ -336,7 +368,9 @@ async function guardarEvento(){
   const id = document.getElementById('eventoEditandoId').value;
   const titulo = document.getElementById('eventoTitulo').value.trim();
   const fecha = document.getElementById('eventoFecha').value;
-  const hora_texto = document.getElementById('eventoHora').value.trim();
+  const horaInicio = document.getElementById('eventoHoraInicio').value;
+  const horaFin = document.getElementById('eventoHoraFin').value;
+  const hora_texto = horaInicio && horaFin ? `${horaInicio} - ${horaFin}` : (horaInicio || horaFin || '');
   const ubicacion = document.getElementById('eventoUbicacion').value.trim();
   const descripcion = document.getElementById('eventoDescripcion').value.trim();
   const archivo = document.getElementById('eventoImagenInput').files[0];
@@ -378,7 +412,12 @@ async function editarEvento(id){
   document.getElementById('eventoEditandoId').value = data.id;
   document.getElementById('eventoTitulo').value = data.titulo || '';
   document.getElementById('eventoFecha').value = data.fecha || '';
-  document.getElementById('eventoHora').value = data.hora_texto || '';
+
+  // Intentamos separar el texto guardado ("4:00 pm - 8:00 pm") en los 2 dropdowns
+  const partes = (data.hora_texto || '').split(' - ').map(p => p.trim());
+  document.getElementById('eventoHoraInicio').value = OPCIONES_HORA.includes(partes[0]) ? partes[0] : '';
+  document.getElementById('eventoHoraFin').value = OPCIONES_HORA.includes(partes[1]) ? partes[1] : '';
+
   document.getElementById('eventoUbicacion').value = data.ubicacion || '';
   document.getElementById('eventoDescripcion').value = data.descripcion || '';
   document.getElementById('tituloFormEvento').textContent = '✏️ Editar evento';
@@ -389,7 +428,8 @@ function cancelarEdicionEvento(){
   document.getElementById('eventoEditandoId').value = '';
   document.getElementById('eventoTitulo').value = '';
   document.getElementById('eventoFecha').value = '';
-  document.getElementById('eventoHora').value = '';
+  document.getElementById('eventoHoraInicio').value = '';
+  document.getElementById('eventoHoraFin').value = '';
   document.getElementById('eventoUbicacion').value = '';
   document.getElementById('eventoDescripcion').value = '';
   document.getElementById('eventoImagenInput').value = '';
