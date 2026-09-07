@@ -43,6 +43,17 @@
   .badge.off{ background:rgba(177,75,62,0.2); color:var(--spathe); }
   #mensaje{ font-size:0.85rem; margin-top:10px; }
   #panel{ display:none; }
+  .tab-btn{
+    background:none; border:1px solid var(--line); color:var(--ink-dim);
+    padding:9px 16px; font-size:0.85rem; font-weight:600; cursor:pointer; border-radius:6px;
+  }
+  .tab-btn:hover{ border-color:var(--gold-dim); color:var(--ink); }
+  .tab-btn.active{ background:var(--gold); color:var(--bg); border-color:var(--gold); }
+  .evento-card{ background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:16px 18px; display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; }
+  .evento-card.pasado{ opacity:0.55; }
+  .stat-box{ background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:20px; text-align:center; }
+  .stat-box .num{ font-family:'Fraunces',serif; font-size:1.8rem; font-weight:700; color:var(--gold); }
+  .stat-box .lbl{ font-size:0.78rem; color:var(--ink-dim); margin-top:4px; }
   @media (max-width: 640px){
     .wrap{ padding:20px 14px; }
     .form-row{ grid-template-columns:1fr; }
@@ -62,13 +73,22 @@
 <div id="panel">
   <div class="wrap">
     <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
-      <h1 style="font-size:1.5rem;margin:0;">Miembros — APA</h1>
+      <h1 style="font-size:1.5rem;margin:0;">Admin — APA</h1>
       <div style="display:flex;gap:10px;">
         <a href="/" class="btn-ghost" style="text-decoration:none;">← Volver al sitio</a>
         <button class="btn-ghost" onclick="logoutAdmin()">Cerrar sesión</button>
       </div>
     </div>
 
+    <div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;">
+      <button class="tab-btn active" data-tab="miembros" onclick="cambiarTab('miembros')">👥 Miembros</button>
+      <button class="tab-btn" data-tab="eventos" onclick="cambiarTab('eventos')">📅 Eventos</button>
+      <button class="tab-btn" data-tab="reportes" onclick="cambiarTab('reportes')">📊 Reportes</button>
+      <button class="tab-btn" data-tab="comunicados" onclick="cambiarTab('comunicados')">📣 Comunicados</button>
+    </div>
+
+    <!-- TAB MIEMBROS -->
+    <div id="tab-miembros" class="tab-content">
     <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;margin-bottom:24px;">
       <h2 style="font-size:1.05rem;margin:0 0 16px;">➕ Dar de alta a un nuevo miembro</h2>
       <div class="form-row">
@@ -123,6 +143,78 @@
       </table>
       </div>
     </div>
+    </div>
+
+    <!-- TAB EVENTOS -->
+    <div id="tab-eventos" class="tab-content" style="display:none;">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;margin-bottom:24px;">
+        <h2 style="font-size:1.05rem;margin:0 0 16px;" id="tituloFormEvento">➕ Nuevo evento</h2>
+        <input type="hidden" id="eventoEditandoId">
+        <div class="campo" style="margin-bottom:14px;">
+          <label>Título</label>
+          <input type="text" id="eventoTitulo" placeholder="Ej: Intercambio APA">
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Fecha</label>
+            <input type="date" id="eventoFecha">
+          </div>
+          <div>
+            <label>Horario (texto libre)</label>
+            <input type="text" id="eventoHora" placeholder="Ej: 4:00 - 8:00 pm">
+          </div>
+        </div>
+        <div class="campo" style="margin-bottom:14px;">
+          <label>Ubicación</label>
+          <input type="text" id="eventoUbicacion" placeholder="Ej: Campus Corriente Alterna, Av. Paseo de la República 2557">
+        </div>
+        <div class="campo" style="margin-bottom:14px;">
+          <label>Descripción</label>
+          <input type="text" id="eventoDescripcion" placeholder="Breve descripción del evento">
+        </div>
+        <div class="campo" style="margin-bottom:14px;">
+          <label>Imagen del evento (opcional)</label>
+          <input type="file" id="eventoImagenInput" accept="image/*">
+        </div>
+        <button class="btn-gold" onclick="guardarEvento()">Guardar evento</button>
+        <button class="btn-ghost" onclick="cancelarEdicionEvento()" style="margin-left:8px;">Cancelar</button>
+        <div id="mensajeEvento"></div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;">
+        <h2 style="font-size:1.05rem;margin:0 0 8px;">Eventos registrados</h2>
+        <div id="listaEventosAdmin" style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">Cargando...</div>
+      </div>
+    </div>
+
+    <!-- TAB REPORTES -->
+    <div id="tab-reportes" class="tab-content" style="display:none;">
+      <div id="reportesContenido" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;">Cargando...</div>
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;margin-top:24px;">
+        <h2 style="font-size:1.05rem;margin:0 0 8px;">Miembros por categoría</h2>
+        <div id="reportePorCategoria" style="margin-top:12px;">Cargando...</div>
+      </div>
+    </div>
+
+    <!-- TAB COMUNICADOS -->
+    <div id="tab-comunicados" class="tab-content" style="display:none;">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;">
+        <h2 style="font-size:1.05rem;margin:0 0 8px;">📣 Enviar comunicado a miembros activos</h2>
+        <p style="color:var(--ink-dim);font-size:0.85rem;margin:0 0 16px;">
+          Esto abre tu programa de correo (Gmail, Outlook, etc.) con todos los miembros activos agregados en copia oculta (CCO), listo para revisar y enviar.
+        </p>
+        <div class="campo" style="margin-bottom:14px;">
+          <label>Asunto</label>
+          <input type="text" id="comunicadoAsunto" placeholder="Ej: Novedades de la Asociación">
+        </div>
+        <div class="campo" style="margin-bottom:14px;">
+          <label>Mensaje</label>
+          <textarea id="comunicadoMensaje" rows="8" placeholder="Escribe aquí el contenido del comunicado..." style="width:100%;padding:11px 12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);font-family:'Inter',sans-serif;font-size:0.92rem;resize:vertical;"></textarea>
+        </div>
+        <button class="btn-gold" onclick="prepararComunicado()">✉️ Preparar correo</button>
+        <div id="mensajeComunicado"></div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -166,6 +258,166 @@ function mostrarPanel(){
   document.getElementById('loginBox').style.display = 'none';
   document.getElementById('panel').style.display = 'block';
   cargarMiembros();
+}
+
+function cambiarTab(tab){
+  document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).style.display = 'block';
+  document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add('active');
+  if (tab === 'eventos') cargarEventosAdmin();
+  if (tab === 'reportes') cargarReportes();
+}
+
+// ============================================================
+// EVENTOS
+// ============================================================
+
+async function cargarEventosAdmin(){
+  const cont = document.getElementById('listaEventosAdmin');
+  const { data, error } = await sb.from('eventos').select('*').order('fecha', { ascending: false });
+  if (error || !data.length) { cont.innerHTML = `<p style="color:var(--ink-dim);">${error ? 'Error al cargar' : 'Todavía no hay eventos registrados'}</p>`; return; }
+
+  const hoy = new Date().toISOString().slice(0, 10);
+  cont.innerHTML = data.map(e => `
+    <div class="evento-card ${e.fecha < hoy ? 'pasado' : ''}">
+      <div>
+        <div style="font-weight:700;">${e.titulo}</div>
+        <div style="font-size:0.82rem;color:var(--ink-dim);margin-top:3px;">
+          📅 ${new Date(e.fecha + 'T00:00:00').toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' })}
+          ${e.hora_texto ? ' · ' + e.hora_texto : ''}
+        </div>
+        ${e.ubicacion ? `<div style="font-size:0.8rem;color:var(--ink-dim);margin-top:2px;">📍 ${e.ubicacion}</div>` : ''}
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-ghost" style="font-size:0.75rem;padding:5px 12px;" onclick="editarEvento(${e.id})">Editar</button>
+        <button class="btn-ghost" style="font-size:0.75rem;padding:5px 12px;color:var(--spathe);border-color:var(--spathe);" onclick="eliminarEvento(${e.id})">Eliminar</button>
+      </div>
+    </div>`).join('');
+}
+
+async function guardarEvento(){
+  const id = document.getElementById('eventoEditandoId').value;
+  const titulo = document.getElementById('eventoTitulo').value.trim();
+  const fecha = document.getElementById('eventoFecha').value;
+  const hora_texto = document.getElementById('eventoHora').value.trim();
+  const ubicacion = document.getElementById('eventoUbicacion').value.trim();
+  const descripcion = document.getElementById('eventoDescripcion').value.trim();
+  const archivo = document.getElementById('eventoImagenInput').files[0];
+  const msgEl = document.getElementById('mensajeEvento');
+
+  if (!titulo || !fecha) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Completa al menos el título y la fecha.'; return; }
+
+  msgEl.style.color = 'var(--ink-dim)';
+  msgEl.textContent = 'Guardando...';
+
+  let imagen_url = null;
+  if (archivo) {
+    const ruta = `evento_${Date.now()}_${archivo.name}`;
+    const { error: errorSubida } = await sb.storage.from('biblioteca').upload(ruta, archivo, { upsert: true });
+    if (!errorSubida) {
+      const { data: urlData } = sb.storage.from('biblioteca').getPublicUrl(ruta);
+      imagen_url = urlData.publicUrl;
+    }
+  }
+
+  const payload = { titulo, fecha, hora_texto: hora_texto || null, ubicacion: ubicacion || null, descripcion: descripcion || null };
+  if (imagen_url) payload.imagen_url = imagen_url;
+
+  const { error } = id
+    ? await sb.from('eventos').update(payload).eq('id', id)
+    : await sb.from('eventos').insert(payload);
+
+  if (error) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Error al guardar.'; return; }
+
+  msgEl.style.color = 'var(--gold)';
+  msgEl.textContent = '✅ Evento guardado.';
+  cancelarEdicionEvento();
+  cargarEventosAdmin();
+}
+
+async function editarEvento(id){
+  const { data } = await sb.from('eventos').select('*').eq('id', id).maybeSingle();
+  if (!data) return;
+  document.getElementById('eventoEditandoId').value = data.id;
+  document.getElementById('eventoTitulo').value = data.titulo || '';
+  document.getElementById('eventoFecha').value = data.fecha || '';
+  document.getElementById('eventoHora').value = data.hora_texto || '';
+  document.getElementById('eventoUbicacion').value = data.ubicacion || '';
+  document.getElementById('eventoDescripcion').value = data.descripcion || '';
+  document.getElementById('tituloFormEvento').textContent = '✏️ Editar evento';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelarEdicionEvento(){
+  document.getElementById('eventoEditandoId').value = '';
+  document.getElementById('eventoTitulo').value = '';
+  document.getElementById('eventoFecha').value = '';
+  document.getElementById('eventoHora').value = '';
+  document.getElementById('eventoUbicacion').value = '';
+  document.getElementById('eventoDescripcion').value = '';
+  document.getElementById('eventoImagenInput').value = '';
+  document.getElementById('tituloFormEvento').textContent = '➕ Nuevo evento';
+  document.getElementById('mensajeEvento').textContent = '';
+}
+
+async function eliminarEvento(id){
+  if (!confirm('¿Eliminar este evento? No se puede deshacer.')) return;
+  await sb.from('eventos').delete().eq('id', id);
+  cargarEventosAdmin();
+}
+
+// ============================================================
+// REPORTES
+// ============================================================
+
+async function cargarReportes(){
+  const contStats = document.getElementById('reportesContenido');
+  const contCategoria = document.getElementById('reportePorCategoria');
+  const { data, error } = await sb.from('miembros').select('activo, categoria, fecha_expiracion');
+  if (error) { contStats.innerHTML = '<p style="color:var(--spathe)">Error al cargar reportes.</p>'; return; }
+
+  const activos = data.filter(m => m.activo);
+  const inactivos = data.filter(m => !m.activo);
+  const hoy = new Date();
+  const en30dias = new Date(); en30dias.setDate(hoy.getDate() + 30);
+  const porVencer = activos.filter(m => m.fecha_expiracion && new Date(m.fecha_expiracion + 'T00:00:00') <= en30dias && new Date(m.fecha_expiracion + 'T00:00:00') >= hoy);
+
+  contStats.innerHTML = `
+    <div class="stat-box"><div class="num">${data.length}</div><div class="lbl">Total de miembros</div></div>
+    <div class="stat-box"><div class="num">${activos.length}</div><div class="lbl">Activos</div></div>
+    <div class="stat-box"><div class="num">${inactivos.length}</div><div class="lbl">Inactivos</div></div>
+    <div class="stat-box"><div class="num">${porVencer.length}</div><div class="lbl">Vencen en 30 días</div></div>
+  `;
+
+  const conteoCategoria = {};
+  activos.forEach(m => { const c = m.categoria || 'Sin categoría'; conteoCategoria[c] = (conteoCategoria[c] || 0) + 1; });
+  const entradas = Object.entries(conteoCategoria).sort((a, b) => b[1] - a[1]);
+  contCategoria.innerHTML = entradas.length
+    ? entradas.map(([cat, n]) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);"><span>${cat}</span><strong>${n}</strong></div>`).join('')
+    : '<p style="color:var(--ink-dim);">Sin datos todavía.</p>';
+}
+
+// ============================================================
+// COMUNICADOS
+// ============================================================
+
+async function prepararComunicado(){
+  const asunto = document.getElementById('comunicadoAsunto').value.trim();
+  const mensaje = document.getElementById('comunicadoMensaje').value.trim();
+  const msgEl = document.getElementById('mensajeComunicado');
+
+  if (!asunto || !mensaje) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Completa el asunto y el mensaje.'; return; }
+
+  const { data, error } = await sb.from('miembros').select('email').eq('activo', true);
+  if (error || !data.length) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'No se encontraron miembros activos.'; return; }
+
+  const correos = data.map(m => m.email).join(',');
+  const mailto = `mailto:?bcc=${encodeURIComponent(correos)}&subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(mensaje)}`;
+  window.location.href = mailto;
+
+  msgEl.style.color = 'var(--gold)';
+  msgEl.textContent = `✅ Se abrió tu programa de correo con ${data.length} miembro(s) en copia oculta. Revisa y envía desde ahí.`;
 }
 
 function generarPassword(){

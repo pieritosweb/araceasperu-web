@@ -83,6 +83,15 @@
   .brand-name{ font-family:'Fraunces',serif; font-weight:600; font-size:1.18rem; letter-spacing:0.01em; }
   .navlinks{ display:flex; gap:30px; list-style:none; margin:0; padding:0; }
   .evento-grid{ display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:center; }
+  .cal-evento-card{
+    display:grid; grid-template-columns:220px 1fr; gap:24px; align-items:center;
+    background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:20px;
+    margin-bottom:18px;
+  }
+  .cal-evento-card.pasado{ opacity:0.55; }
+  .cal-evento-card img{ width:100%; border-radius:4px; display:block; aspect-ratio:4/3; object-fit:cover; }
+  .cal-subtitulo{ font-size:0.78rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); font-weight:600; margin:36px 0 16px; }
+  .cal-subtitulo:first-child{ margin-top:0; }
   .navlinks a{
     text-decoration:none; font-size:0.86rem; color:var(--ink-dim);
     letter-spacing:0.02em; transition:color 0.2s;
@@ -273,6 +282,7 @@
     .unete{ grid-template-columns:1fr; }
     .contact-grid{ grid-template-columns:1fr; gap:32px; }
     .evento-grid{ grid-template-columns:1fr; gap:24px; }
+    .cal-evento-card{ grid-template-columns:1fr; }
     section{ padding:64px 0; }
     .objetivo-row{ grid-template-columns:56px 1fr; }
   }
@@ -328,31 +338,14 @@
     </div>
   </section>
 
-  <!-- PROXIMOS EVENTOS -->
+  <!-- CALENDARIO DE EVENTOS -->
   <section id="eventos" class="alt">
     <div class="wrap">
       <div class="section-head">
-        <span class="eyebrow">Próximo evento</span>
-        <h2>No te lo pierdas.</h2>
+        <span class="eyebrow">Calendario</span>
+        <h2>Eventos de la APA.</h2>
       </div>
-      <div class="evento-grid">
-        <div>
-          <img src="evento-intercambio-oct.jpg" alt="Intercambio APA — 10 de octubre, 4:00 a 8:00pm, en Campus Corriente Alterna, Av. Paseo de la República 2557, La Victoria" style="width:100%;border-radius:6px;display:block;">
-        </div>
-        <div>
-          <span class="eyebrow" style="color:var(--spathe);">📅 10 de octubre · 4:00 – 8:00 pm</span>
-          <h3 style="font-size:1.5rem;margin:14px 0 10px;">Intercambio APA</h3>
-          <p style="color:var(--ink-dim);margin-bottom:20px;">
-            Plantas, comunidad y experiencia — con talleres especiales de aclimatación de plantas <em class="sp">in vitro</em>,
-            elaboración de terrarios, manejo y control de plagas, y mantenimiento general y propagación de plantas.
-            Con expositores internacionales.
-          </p>
-          <div style="display:flex;align-items:flex-start;gap:10px;color:var(--ink-dim);font-size:0.92rem;">
-            <span>📍</span>
-            <span>Campus Corriente Alterna — Av. Paseo de la República 2557, La Victoria</span>
-          </div>
-        </div>
-      </div>
+      <div id="calendarioEventos" style="color:var(--ink-dim);">Cargando eventos...</div>
     </div>
   </section>
 
@@ -615,6 +608,43 @@ async function initAuthApa(){
   if (session) await cargarPerfilYActualizarUI(session);
 }
 initAuthApa();
+cargarCalendarioEventos();
+
+async function cargarCalendarioEventos(){
+  const cont = document.getElementById('calendarioEventos');
+  const { data, error } = await sbApa.from('eventos').select('*').order('fecha', { ascending: true });
+  if (error || !data || !data.length) {
+    cont.innerHTML = '<p>Todavía no hay eventos programados — vuelve pronto. 🌿</p>';
+    return;
+  }
+
+  const hoy = new Date().toISOString().slice(0, 10);
+  const proximos = data.filter(e => e.fecha >= hoy);
+  const pasados = data.filter(e => e.fecha < hoy).reverse();
+
+  const renderCard = (e, esPasado) => `
+    <div class="cal-evento-card ${esPasado ? 'pasado' : ''}">
+      ${e.imagen_url ? `<img src="${e.imagen_url}" alt="${e.titulo}">` : ''}
+      <div>
+        <span class="eyebrow" style="color:var(--spathe);font-size:0.78rem;">
+          📅 ${new Date(e.fecha + 'T00:00:00').toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' })}
+          ${e.hora_texto ? ' · ' + e.hora_texto : ''}
+        </span>
+        <h3 style="font-size:1.25rem;margin:10px 0 8px;">${e.titulo}</h3>
+        ${e.descripcion ? `<p style="color:var(--ink-dim);font-size:0.92rem;margin-bottom:8px;">${e.descripcion}</p>` : ''}
+        ${e.ubicacion ? `<div style="color:var(--ink-dim);font-size:0.88rem;">📍 ${e.ubicacion}</div>` : ''}
+      </div>
+    </div>`;
+
+  let html = '';
+  if (proximos.length) {
+    html += '<div class="cal-subtitulo">Próximos</div>' + proximos.map(e => renderCard(e, false)).join('');
+  }
+  if (pasados.length) {
+    html += '<div class="cal-subtitulo">Anteriores</div>' + pasados.map(e => renderCard(e, true)).join('');
+  }
+  cont.innerHTML = html;
+}
 
 async function cargarPerfilYActualizarUI(session){
   const { data: perfil } = await sbApa.from('miembros').select('*').eq('id', session.user.id).maybeSingle();
