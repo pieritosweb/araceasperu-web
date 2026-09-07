@@ -29,6 +29,7 @@
     background:none; border:1px solid var(--line); color:var(--ink);
     display:inline-flex; align-items:center; cursor:pointer; border-radius:6px;
     padding:10px 18px; font-weight:600; font-family:'Inter',sans-serif; font-size:0.88rem;
+    white-space:nowrap;
   }
   #loginBox{
     max-width:380px; margin:120px auto; background:var(--surface); border:1px solid var(--line);
@@ -244,6 +245,13 @@ const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let sesionActual = null;
+
+const MESES_CORTOS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+function formatoFechaCorta(fecha){
+  if (!(fecha instanceof Date)) return '—';
+  const dia = String(fecha.getDate()).padStart(2, '0');
+  return `${dia}-${MESES_CORTOS[fecha.getMonth()]}-${fecha.getFullYear()}`;
+}
 
 async function init(){
   const msg = document.getElementById('loginMsg');
@@ -592,14 +600,14 @@ async function cargarMiembros(){
       <td>${m.nombre_emprendimiento || '—'}</td>
       <td>${m.email}</td>
       <td>${m.categoria || '—'}</td>
-      <td>${m.fecha_afiliacion ? new Date(m.fecha_afiliacion + 'T00:00:00').toLocaleDateString('es-PE') : '—'}</td>
-      <td>${m.fecha_expiracion ? new Date(m.fecha_expiracion + 'T00:00:00').toLocaleDateString('es-PE') : '—'}</td>
-      <td>${m.created_at ? new Date(m.created_at).toLocaleDateString('es-PE') : '—'}</td>
+      <td>${m.fecha_afiliacion ? formatoFechaCorta(new Date(m.fecha_afiliacion + 'T00:00:00')) : '—'}</td>
+      <td>${m.fecha_expiracion ? formatoFechaCorta(new Date(m.fecha_expiracion + 'T00:00:00')) : '—'}</td>
+      <td>${m.created_at ? formatoFechaCorta(new Date(m.created_at)) : '—'}</td>
       <td><span class="badge ${m.activo ? 'on' : 'off'}">${m.activo ? 'Activo' : 'Inactivo'}</span></td>
       <td>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
           <button class="btn-ghost" style="font-size:0.75rem;padding:4px 10px;" onclick="editarMiembro('${m.id}')">Editar</button>
-          <button class="btn-ghost" style="font-size:0.75rem;padding:4px 10px;" onclick="verHistorialMiembro('${m.id}', '${(m.nombre||'').replace(/'/g,"\\'")}')">📜 Historial</button>
+          <button class="btn-ghost" style="font-size:0.75rem;padding:4px 10px;white-space:nowrap;" onclick="verHistorialMiembro('${m.id}', '${(m.nombre||'').replace(/'/g,"\\'")}')">📜 Historial</button>
           <button class="btn-ghost" style="font-size:0.75rem;padding:4px 10px;" onclick="toggleActivo('${m.id}', ${m.activo})">${m.activo ? 'Desactivar' : 'Reactivar'}</button>
           <button class="btn-ghost" style="font-size:0.75rem;padding:4px 10px;color:var(--spathe);border-color:var(--spathe);" onclick="eliminarMiembro('${m.id}', '${(m.nombre||'').replace(/'/g,"\\'")}')">Eliminar</button>
         </div>
