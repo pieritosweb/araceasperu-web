@@ -260,6 +260,9 @@
   /* ---------- RESPONSIVE ---------- */
   @media (max-width: 860px){
     .navlinks{ display:none; }
+    #navContactoCta{ display:none; }
+    #navLoginBtn{ padding:7px 12px !important; font-size:0.74rem !important; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .brand-name{ font-size:1rem; }
     .hero{ padding:130px 0 64px; }
     .hero-grid{ grid-template-columns:1fr; gap:40px; }
     .plate{ order:-1; max-width:320px; margin:0 auto; }
@@ -622,7 +625,7 @@ async function cargarPerfilYActualizarUI(session){
     return;
   }
 
-  perfilApaActual = { nombre: perfil?.nombre || session.user.email, categoria: perfil?.categoria, esAdmin: !!esAdmin, activo: perfil ? perfil.activo : true };
+  perfilApaActual = { nombre: perfil?.nombre || (esAdmin ? 'Admin' : session.user.email.split('@')[0]), categoria: perfil?.categoria, esAdmin: !!esAdmin, activo: perfil ? perfil.activo : true };
 
   const nombreCorto = perfilApaActual.nombre.split(' ')[0];
   const btn = document.getElementById('navLoginBtn');
