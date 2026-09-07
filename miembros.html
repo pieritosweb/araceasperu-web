@@ -254,7 +254,7 @@ async function cambiarCorreo(){
   msgEl.style.color = 'var(--ink-dim)';
   msgEl.textContent = 'Actualizando...';
 
-  const { error } = await sb.auth.updateUser({ email: nuevoEmail });
+  const { error } = await sb.auth.updateUser({ email: nuevoEmail }, { emailRedirectTo: 'https://araceasperu.org/miembros.html' });
   if (error) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = error.message || 'Error al cambiar el correo.'; return; }
 
   msgEl.style.color = 'var(--gold)';
