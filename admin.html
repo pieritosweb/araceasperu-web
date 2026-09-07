@@ -459,7 +459,22 @@ async function crearMiembro(){
       return;
     }
     msgEl.style.color = 'var(--gold)';
-    msgEl.textContent = `✅ Cuenta creada. Comparte estas credenciales con ${nombre}: ${email} / ${password}`;
+    msgEl.innerHTML = '';
+    const mensajeWsp = `🌿 ¡Hola ${nombre.split(' ')[0]}! Aquí tus credenciales de acceso a la Asociación Peruana de Aráceas:\n\nCorreo: ${email}\nContraseña: ${password}\n\nIngresa aquí: https://araceasperu.org`;
+    const p = document.createElement('p');
+    p.textContent = `✅ Cuenta creada para ${nombre}.`;
+    const btnCopiar = document.createElement('button');
+    btnCopiar.type = 'button';
+    btnCopiar.className = 'btn-ghost';
+    btnCopiar.style.marginTop = '6px';
+    btnCopiar.textContent = '📋 Copiar mensaje para WhatsApp';
+    btnCopiar.onclick = async () => {
+      await navigator.clipboard.writeText(mensajeWsp);
+      btnCopiar.textContent = '✅ Copiado';
+      setTimeout(() => { btnCopiar.textContent = '📋 Copiar mensaje para WhatsApp'; }, 2000);
+    };
+    msgEl.appendChild(p);
+    msgEl.appendChild(btnCopiar);
     document.getElementById('nuevoNombre').value = '';
     document.getElementById('nuevoEmail').value = '';
     document.getElementById('nuevaPassword').value = '';

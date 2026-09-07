@@ -42,8 +42,8 @@
   #msg{ font-size:0.82rem; color:var(--spathe); margin-top:12px; min-height:18px; }
   #areaMiembro{ display:none; }
   #areaMiembro p{ color:var(--ink-dim); }
-  .salir{ background:none; border:1px solid var(--line); color:var(--ink); margin-top:8px; }
-  .salir:hover{ background:rgba(255,255,255,0.05); }
+  .salir{ background:rgba(177,75,62,0.15); border:1px solid var(--spathe); color:#f0b3aa; margin-top:8px; }
+  .salir:hover{ background:rgba(177,75,62,0.28); }
   .bloque{ border-top:1px solid var(--line); margin-top:28px; padding-top:24px; }
   .bloque:first-of-type{ border-top:none; margin-top:0; padding-top:0; }
   .mensaje-bloque{ font-size:0.8rem; margin-top:10px; min-height:16px; }
@@ -85,7 +85,7 @@
       <div id="msgFoto" class="mensaje-bloque"></div>
     </div>
 
-    <div class="bloque" style="display:flex;gap:8px;flex-wrap:wrap;border-top:none;padding-top:0;margin-top:0;">
+    <div class="bloque" style="display:flex;gap:8px;flex-wrap:wrap;border-top:none;padding:20px 0;margin-top:0;">
       <button class="tab-miembro-btn active" data-tab="perfil" onclick="cambiarTabMiembro('perfil')">Mi perfil</button>
       <button class="tab-miembro-btn" data-tab="directorio" onclick="cambiarTabMiembro('directorio')">Directorio</button>
       <button class="tab-miembro-btn" data-tab="biblioteca" onclick="cambiarTabMiembro('biblioteca')">Biblioteca</button>
@@ -348,7 +348,7 @@ async function cargarBiblioteca(){
     </div>`).join('');
 }
 
-function descargarCertificado(){
+async function descargarCertificado(){
   const msgEl = document.getElementById('msgCertificado');
   if (!perfilActual) return;
   try {
@@ -357,37 +357,57 @@ function descargarCertificado(){
 
     doc.setFillColor(18, 33, 27);
     doc.rect(0, 0, 297, 210, 'F');
+
+    // Imagen de fondo (fotos de aráceas), atenuada como marca de agua
+    try {
+      const respImg = await fetch('/apa-collage.jpg');
+      const blobImg = await respImg.blob();
+      const dataUrlImg = await new Promise((resolve) => {
+        const lector = new FileReader();
+        lector.onloadend = () => resolve(lector.result);
+        lector.readAsDataURL(blobImg);
+      });
+      doc.saveGraphicsState();
+      doc.setGState(new doc.GState({ opacity: 0.16 }));
+      doc.addImage(dataUrlImg, 'JPEG', 30, 15, 237, 180);
+      doc.restoreGraphicsState();
+      doc.setFillColor(18, 33, 27);
+      doc.setGState(new doc.GState({ opacity: 0.55 }));
+      doc.rect(0, 0, 297, 210, 'F');
+      doc.setGState(new doc.GState({ opacity: 1 }));
+    } catch (eImg) { /* si falla la imagen, el certificado sigue sin fondo */ }
+
     doc.setDrawColor(199, 165, 66);
-    doc.setLineWidth(1);
+    doc.setLineWidth(1.2);
     doc.rect(10, 10, 277, 190);
 
     doc.setTextColor(199, 165, 66);
-    doc.setFontSize(14);
-    doc.text('ASOCIACIÓN PERUANA DE ARÁCEAS', 148.5, 40, { align: 'center' });
+    doc.setFontSize(19);
+    doc.text('ASOCIACIÓN PERUANA DE ARÁCEAS', 148.5, 45, { align: 'center' });
 
     doc.setTextColor(239, 233, 216);
-    doc.setFontSize(28);
-    doc.text('Certificado de Membresía', 148.5, 60, { align: 'center' });
+    doc.setFontSize(38);
+    doc.text('Certificado de Membresía', 148.5, 68, { align: 'center' });
 
-    doc.setFontSize(14);
-    doc.text('Se certifica que', 148.5, 85, { align: 'center' });
+    doc.setFontSize(18);
+    doc.text('Se certifica que', 148.5, 95, { align: 'center' });
 
     doc.setTextColor(199, 165, 66);
-    doc.setFontSize(24);
-    doc.text(perfilActual.nombre, 148.5, 100, { align: 'center' });
+    doc.setFontSize(32);
+    doc.text(perfilActual.nombre, 148.5, 113, { align: 'center' });
 
     doc.setTextColor(239, 233, 216);
-    doc.setFontSize(13);
+    doc.setFontSize(16);
     const categoriaTexto = perfilActual.categoria ? `es miembro (${perfilActual.categoria}) de la Asociación Peruana de Aráceas` : 'es miembro de la Asociación Peruana de Aráceas';
-    doc.text(categoriaTexto, 148.5, 115, { align: 'center' });
+    doc.text(categoriaTexto, 148.5, 130, { align: 'center' });
 
     const fechaAf = perfilActual.fecha_afiliacion ? new Date(perfilActual.fecha_afiliacion + 'T00:00:00').toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' }) : 'No registrada';
-    doc.setFontSize(11);
-    doc.text(`Miembro desde: ${fechaAf}`, 148.5, 135, { align: 'center' });
+    doc.setFontSize(14);
+    doc.text(`Miembro desde: ${fechaAf}`, 148.5, 150, { align: 'center' });
 
-    doc.setFontSize(9);
+    doc.setFontSize(12);
     doc.setTextColor(169, 181, 166);
-    doc.text('Conocimiento, conservación y comunidad.', 148.5, 175, { align: 'center' });
+    doc.text('Conocimiento, conservación y comunidad.', 148.5, 180, { align: 'center' });
 
     doc.save(`Certificado_APA_${perfilActual.nombre.replace(/\s+/g, '_')}.pdf`);
     msgEl.style.color = 'var(--gold)';
