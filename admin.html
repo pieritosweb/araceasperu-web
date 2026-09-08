@@ -86,6 +86,7 @@
       <button class="tab-btn" data-tab="eventos" onclick="cambiarTab('eventos')">📅 Eventos</button>
       <button class="tab-btn" data-tab="reportes" onclick="cambiarTab('reportes')">📊 Reportes</button>
       <button class="tab-btn" data-tab="comunicados" onclick="cambiarTab('comunicados')">📣 Comunicados</button>
+      <button class="tab-btn" data-tab="perfilAdmin" onclick="cambiarTab('perfilAdmin')">👤 Mi perfil</button>
     </div>
 
     <!-- TAB MIEMBROS -->
@@ -230,6 +231,45 @@
       </div>
     </div>
 
+    <!-- TAB MI PERFIL (ADMIN) -->
+    <div id="tab-perfilAdmin" class="tab-content" style="display:none;">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;max-width:480px;">
+        <h2 style="font-size:1.05rem;margin:0 0 16px;">👤 Mi perfil</h2>
+
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+          <img id="fotoPerfilAdminPreview" src="" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--bg);border:2px solid var(--gold-dim);">
+          <div>
+            <input type="file" id="inputFotoPerfilAdmin" accept="image/*" style="display:none;" onchange="subirFotoPerfilAdmin()">
+            <button type="button" class="btn-ghost" onclick="document.getElementById('inputFotoPerfilAdmin').click()">📷 Cambiar foto</button>
+          </div>
+        </div>
+        <div id="msgFotoPerfilAdmin" style="font-size:0.8rem;margin-bottom:16px;"></div>
+
+        <div style="margin-bottom:14px;">
+          <label>Nombre</label>
+          <input type="text" id="perfilAdminNombre">
+        </div>
+        <button class="btn-gold" onclick="guardarPerfilAdmin()">Guardar nombre</button>
+        <div id="msgPerfilAdminNombre" style="font-size:0.8rem;margin-top:8px;"></div>
+
+        <div style="border-top:1px solid var(--line);margin-top:24px;padding-top:20px;">
+          <h2 style="font-size:1.05rem;margin:0 0 14px;">Cambiar contraseña</h2>
+          <div class="form-row">
+            <div>
+              <label>Nueva contraseña</label>
+              <input type="password" id="perfilAdminPassNueva" placeholder="Mín. 6 caracteres">
+            </div>
+            <div>
+              <label>Confirmar contraseña</label>
+              <input type="password" id="perfilAdminPassConfirmar" placeholder="Repite la contraseña">
+            </div>
+          </div>
+          <button class="btn-gold" onclick="cambiarPasswordAdmin()">Actualizar contraseña</button>
+          <div id="msgPerfilAdminPass" style="font-size:0.8rem;margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -308,6 +348,7 @@ function cambiarTab(tab){
   document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add('active');
   if (tab === 'eventos') cargarEventosAdmin();
   if (tab === 'reportes') cargarReportes();
+  if (tab === 'perfilAdmin') cargarPerfilAdmin();
 }
 
 // ============================================================
@@ -494,6 +535,75 @@ async function prepararComunicado(){
 
   msgEl.style.color = 'var(--gold)';
   msgEl.textContent = `✅ Se abrió tu programa de correo con ${data.length} miembro(s) en copia oculta. Revisa y envía desde ahí.`;
+}
+
+const AVATAR_DEFECTO_ADMIN = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72"><rect width="72" height="72" fill="#1B2E24"/>
+  <text x="36" y="46" font-size="30" text-anchor="middle" fill="#C7A542" font-family="sans-serif">🌿</text></svg>
+`);
+
+async function cargarPerfilAdmin(){
+  const { data } = await sb.from('apa_admins').select('*').eq('email', sesionActual.user.email).maybeSingle();
+  document.getElementById('perfilAdminNombre').value = data?.nombre || '';
+  document.getElementById('fotoPerfilAdminPreview').src = data?.foto_url || AVATAR_DEFECTO_ADMIN;
+}
+
+async function subirFotoPerfilAdmin(){
+  const input = document.getElementById('inputFotoPerfilAdmin');
+  const archivo = input.files[0];
+  const msgEl = document.getElementById('msgFotoPerfilAdmin');
+  if (!archivo) return;
+  if (!archivo.type.startsWith('image/')) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Elige un archivo de imagen.'; return; }
+
+  msgEl.style.color = 'var(--ink-dim)';
+  msgEl.textContent = 'Subiendo foto...';
+
+  try {
+    const ext = archivo.name.split('.').pop();
+    const ruta = `admins/${sesionActual.user.email.replace(/[^a-zA-Z0-9]/g, '_')}.${ext}`;
+    const { error: errorSubida } = await sb.storage.from('miembros-fotos').upload(ruta, archivo, { upsert: true });
+    if (errorSubida) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Error al subir la foto.'; return; }
+
+    const { data: urlData } = sb.storage.from('miembros-fotos').getPublicUrl(ruta);
+    const { error: errorUpdate } = await sb.from('apa_admins').update({ foto_url: urlData.publicUrl }).eq('email', sesionActual.user.email);
+    if (errorUpdate) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'La foto se subió, pero no se pudo guardar.'; return; }
+
+    document.getElementById('fotoPerfilAdminPreview').src = `${urlData.publicUrl}?t=${Date.now()}`;
+    msgEl.style.color = 'var(--gold)';
+    msgEl.textContent = '✅ Foto actualizada.';
+  } catch (e) {
+    msgEl.style.color = 'var(--spathe)';
+    msgEl.textContent = 'Error al subir la foto.';
+  }
+}
+
+async function guardarPerfilAdmin(){
+  const nombre = document.getElementById('perfilAdminNombre').value.trim();
+  const msgEl = document.getElementById('msgPerfilAdminNombre');
+  if (!nombre) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'El nombre no puede estar vacío.'; return; }
+
+  const { error } = await sb.from('apa_admins').update({ nombre }).eq('email', sesionActual.user.email);
+  if (error) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Error al guardar.'; return; }
+
+  msgEl.style.color = 'var(--gold)';
+  msgEl.textContent = '✅ Nombre actualizado.';
+}
+
+async function cambiarPasswordAdmin(){
+  const nueva = document.getElementById('perfilAdminPassNueva').value;
+  const confirmar = document.getElementById('perfilAdminPassConfirmar').value;
+  const msgEl = document.getElementById('msgPerfilAdminPass');
+
+  if (!nueva || nueva.length < 6) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'La contraseña debe tener al menos 6 caracteres.'; return; }
+  if (nueva !== confirmar) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Las contraseñas no coinciden.'; return; }
+
+  const { error } = await sb.auth.updateUser({ password: nueva });
+  if (error) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = error.message || 'Error al cambiar la contraseña.'; return; }
+
+  msgEl.style.color = 'var(--gold)';
+  msgEl.textContent = '✅ Contraseña actualizada.';
+  document.getElementById('perfilAdminPassNueva').value = '';
+  document.getElementById('perfilAdminPassConfirmar').value = '';
 }
 
 function generarPassword(){
