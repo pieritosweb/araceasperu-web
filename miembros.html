@@ -87,6 +87,7 @@
 
     <div class="bloque" style="display:flex;gap:8px;flex-wrap:wrap;border-top:none;padding:20px 0;margin-top:0;">
       <button class="tab-miembro-btn active" data-tab="perfil" onclick="cambiarTabMiembro('perfil')">Mi perfil</button>
+      <button class="tab-miembro-btn" data-tab="eventos" onclick="cambiarTabMiembro('eventos')">Próximos Eventos</button>
       <button class="tab-miembro-btn" data-tab="directorio" onclick="cambiarTabMiembro('directorio')">Directorio</button>
       <button class="tab-miembro-btn" data-tab="biblioteca" onclick="cambiarTabMiembro('biblioteca')">Biblioteca</button>
       <button class="tab-miembro-btn" data-tab="certificado" onclick="cambiarTabMiembro('certificado')">Certificado</button>
@@ -147,6 +148,14 @@
     </div>
 
     </div> <!-- cierra tabm-perfil -->
+
+    <!-- PROXIMOS EVENTOS -->
+    <div id="tabm-eventos" class="tabm-content" style="display:none;">
+      <div class="bloque">
+        <h2>Próximos eventos</h2>
+        <div id="listaEventosMiembro" style="display:flex;flex-direction:column;gap:14px;margin-top:14px;">Cargando...</div>
+      </div>
+    </div>
 
     <!-- DIRECTORIO -->
     <div id="tabm-directorio" class="tabm-content" style="display:none;">
@@ -316,6 +325,31 @@ function cambiarTabMiembro(tab){
   document.querySelector(`.tab-miembro-btn[data-tab="${tab}"]`).classList.add('active');
   if (tab === 'directorio') cargarDirectorio();
   if (tab === 'biblioteca') cargarBiblioteca();
+  if (tab === 'eventos') cargarEventosMiembro();
+}
+
+async function cargarEventosMiembro(){
+  const cont = document.getElementById('listaEventosMiembro');
+  const { data, error } = await sb.from('eventos').select('*').order('fecha', { ascending: true });
+  const hoy = new Date().toISOString().slice(0, 10);
+  const proximos = (data || []).filter(e => e.fecha >= hoy);
+
+  if (error || !proximos.length) {
+    cont.innerHTML = `<p style="color:var(--ink-dim);">${error ? 'Error al cargar eventos.' : 'No hay eventos próximos por ahora — vuelve pronto. 🌿'}</p>`;
+    return;
+  }
+
+  cont.innerHTML = proximos.map(e => `
+    <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:16px 18px;">
+      ${e.imagen_url ? `<img src="${e.imagen_url}" alt="${e.titulo}" style="width:100%;max-height:220px;object-fit:contain;border-radius:6px;margin-bottom:12px;background:var(--surface);">` : ''}
+      <div style="font-size:0.8rem;color:var(--spathe);font-weight:600;">
+        📅 ${new Date(e.fecha + 'T00:00:00').toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' })}
+        ${e.hora_texto ? ' · ' + e.hora_texto : ''}
+      </div>
+      <div style="font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;margin:8px 0 6px;">${e.titulo}</div>
+      ${e.descripcion ? `<p style="color:var(--ink-dim);font-size:0.9rem;margin-bottom:8px;">${e.descripcion}</p>` : ''}
+      ${e.ubicacion ? `<div style="color:var(--ink-dim);font-size:0.85rem;">📍 ${e.ubicacion}</div>` : ''}
+    </div>`).join('');
 }
 
 async function cargarDirectorio(){

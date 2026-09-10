@@ -86,6 +86,7 @@
       <button class="tab-btn" data-tab="eventos" onclick="cambiarTab('eventos')">📅 Eventos</button>
       <button class="tab-btn" data-tab="reportes" onclick="cambiarTab('reportes')">📊 Reportes</button>
       <button class="tab-btn" data-tab="comunicados" onclick="cambiarTab('comunicados')">📣 Comunicados</button>
+      <button class="tab-btn" data-tab="biblioteca" onclick="cambiarTab('biblioteca')">📚 Biblioteca</button>
       <button class="tab-btn" data-tab="perfilAdmin" onclick="cambiarTab('perfilAdmin')">👤 Mi perfil</button>
     </div>
 
@@ -232,6 +233,36 @@
     </div>
 
     <!-- TAB MI PERFIL (ADMIN) -->
+    <!-- TAB BIBLIOTECA -->
+    <div id="tab-biblioteca" class="tab-content" style="display:none;">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;margin-bottom:24px;max-width:520px;">
+        <h2 style="font-size:1.05rem;margin:0 0 16px;">➕ Subir recurso</h2>
+        <div style="margin-bottom:14px;">
+          <label>Título</label>
+          <input type="text" id="biblioTitulo" placeholder="Ej: Guía de sustratos para aráceas">
+        </div>
+        <div style="margin-bottom:14px;">
+          <label>Descripción (opcional)</label>
+          <input type="text" id="biblioDescripcion" placeholder="Breve descripción del recurso">
+        </div>
+        <div style="margin-bottom:14px;">
+          <label>Categoría (opcional)</label>
+          <input type="text" id="biblioCategoria" placeholder="Ej: Cultivo, Investigación, Propagación">
+        </div>
+        <div style="margin-bottom:16px;">
+          <label>Archivo</label>
+          <input type="file" id="biblioArchivoInput">
+        </div>
+        <button class="btn-gold" onclick="guardarRecursoBiblioteca()">📚 Subir a la biblioteca</button>
+        <div id="msgBiblioteca"></div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;">
+        <h2 style="font-size:1.05rem;margin:0 0 8px;">Recursos subidos</h2>
+        <div id="listaBibliotecaAdmin" style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">Cargando...</div>
+      </div>
+    </div>
+
     <div id="tab-perfilAdmin" class="tab-content" style="display:none;">
       <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;max-width:480px;">
         <h2 style="font-size:1.05rem;margin:0 0 16px;">👤 Mi perfil</h2>
@@ -349,6 +380,7 @@ function cambiarTab(tab){
   if (tab === 'eventos') cargarEventosAdmin();
   if (tab === 'reportes') cargarReportes();
   if (tab === 'perfilAdmin') cargarPerfilAdmin();
+  if (tab === 'biblioteca') cargarBibliotecaAdmin();
 }
 
 // ============================================================
@@ -541,6 +573,72 @@ const AVATAR_DEFECTO_ADMIN = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72"><rect width="72" height="72" fill="#1B2E24"/>
   <text x="36" y="46" font-size="30" text-anchor="middle" fill="#C7A542" font-family="sans-serif">🌿</text></svg>
 `);
+
+async function guardarRecursoBiblioteca(){
+  const titulo = document.getElementById('biblioTitulo').value.trim();
+  const descripcion = document.getElementById('biblioDescripcion').value.trim();
+  const categoria = document.getElementById('biblioCategoria').value.trim();
+  const archivo = document.getElementById('biblioArchivoInput').files[0];
+  const msgEl = document.getElementById('msgBiblioteca');
+
+  if (!titulo) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Ponle un título al recurso.'; return; }
+  if (!archivo) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Elige un archivo para subir.'; return; }
+
+  msgEl.style.color = 'var(--ink-dim)';
+  msgEl.textContent = 'Subiendo...';
+
+  try {
+    const ruta = `${Date.now()}_${archivo.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    const { error: errorSubida } = await sb.storage.from('biblioteca').upload(ruta, archivo);
+    if (errorSubida) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Error al subir el archivo.'; return; }
+
+    const { data: urlData } = sb.storage.from('biblioteca').getPublicUrl(ruta);
+
+    const { error: errorInsert } = await sb.from('biblioteca_recursos').insert({
+      titulo, descripcion: descripcion || null, categoria: categoria || null,
+      archivo_url: urlData.publicUrl, subido_por: sesionActual.user.email
+    });
+    if (errorInsert) { msgEl.style.color = 'var(--spathe)'; msgEl.textContent = 'Error al guardar el recurso.'; return; }
+
+    msgEl.style.color = 'var(--gold)';
+    msgEl.textContent = '✅ Recurso subido.';
+    document.getElementById('biblioTitulo').value = '';
+    document.getElementById('biblioDescripcion').value = '';
+    document.getElementById('biblioCategoria').value = '';
+    document.getElementById('biblioArchivoInput').value = '';
+    cargarBibliotecaAdmin();
+  } catch (e) {
+    msgEl.style.color = 'var(--spathe)';
+    msgEl.textContent = 'Error al subir el recurso.';
+  }
+}
+
+async function cargarBibliotecaAdmin(){
+  const cont = document.getElementById('listaBibliotecaAdmin');
+  const { data, error } = await sb.from('biblioteca_recursos').select('*').order('created_at', { ascending: false });
+  if (error || !data.length) {
+    cont.innerHTML = `<p style="color:var(--ink-dim);">${error ? 'Error al cargar' : 'Todavía no has subido ningún recurso.'}</p>`;
+    return;
+  }
+  cont.innerHTML = data.map(r => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px 16px;">
+      <div>
+        <div style="font-weight:600;">${r.titulo}</div>
+        ${r.descripcion ? `<div style="font-size:0.8rem;color:var(--ink-dim);margin-top:2px;">${r.descripcion}</div>` : ''}
+        <div style="font-size:0.75rem;color:var(--ink-dim);margin-top:3px;">${r.categoria ? r.categoria + ' · ' : ''}Subido: ${new Date(r.created_at).toLocaleDateString('es-PE')}</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        <a href="${r.archivo_url}" target="_blank" rel="noopener" class="btn-ghost" style="text-decoration:none;font-size:0.75rem;padding:6px 12px;">Ver</a>
+        <button class="btn-ghost" style="font-size:0.75rem;padding:6px 12px;color:var(--spathe);border-color:var(--spathe);" onclick="eliminarRecursoBiblioteca(${r.id}, '${(r.titulo||'').replace(/'/g,"\\'")}')">Eliminar</button>
+      </div>
+    </div>`).join('');
+}
+
+async function eliminarRecursoBiblioteca(id, titulo){
+  if (!confirm(`¿Eliminar "${titulo}" de la biblioteca? No se puede deshacer.`)) return;
+  await sb.from('biblioteca_recursos').delete().eq('id', id);
+  cargarBibliotecaAdmin();
+}
 
 async function cargarPerfilAdmin(){
   const { data } = await sb.from('apa_admins').select('*').eq('email', sesionActual.user.email).maybeSingle();
