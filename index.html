@@ -90,6 +90,14 @@
   }
   .cal-evento-card.pasado{ opacity:0.55; }
   .cal-evento-card img{ width:100%; border-radius:4px; display:block; max-height:280px; object-fit:contain; background:var(--bg); }
+
+  .terminos-box{ margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
+  .terminos-titulo{ font-size:0.72rem; letter-spacing:0.1em; text-transform:uppercase; font-weight:600; color:var(--gold); margin-bottom:6px; }
+  .terminos-texto{ font-size:0.82rem; line-height:1.55; color:var(--ink-dim); max-height:6.4em; overflow:hidden; }
+  .terminos-texto p{ margin:0 0 5px; white-space:pre-line; }
+  .terminos-texto.recortado{ -webkit-mask-image:linear-gradient(to bottom,#000 60%,transparent 100%); mask-image:linear-gradient(to bottom,#000 60%,transparent 100%); }
+  .terminos-box.abierto .terminos-texto{ max-height:none; overflow:visible; -webkit-mask-image:none; mask-image:none; }
+  .terminos-toggle{ display:none; margin-top:6px; background:none; border:none; padding:0; color:var(--gold); font-size:0.8rem; font-weight:600; cursor:pointer; text-decoration:underline; font-family:inherit; }
   .cal-subtitulo{ font-size:0.78rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); font-weight:600; margin:36px 0 16px; }
   .cal-subtitulo:first-child{ margin-top:0; }
   .navlinks a{
@@ -610,6 +618,29 @@ async function initAuthApa(){
 initAuthApa();
 cargarCalendarioEventos();
 
+
+function escaparHtmlApa(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function terminosHtml(e){
+  if (!e.terminos || !e.terminos.trim()) return '';
+  return `<div class="terminos-box">
+    <div class="terminos-titulo">Términos y condiciones</div>
+    <div class="terminos-texto">${e.terminos.trim().replace(/^\s*t[eé]rminos\s+y\s+condiciones\s*\n+/i, '').split(/\n\s*\n/).map(p => `<p>${escaparHtmlApa(p.trim())}</p>`).join('')}</div>
+    <button type="button" class="terminos-toggle" onclick="toggleTerminos(this)">Ver más</button>
+  </div>`;
+}
+function toggleTerminos(btn){
+  const box = btn.closest('.terminos-box');
+  const abierto = box.classList.toggle('abierto');
+  btn.textContent = abierto ? 'Ver menos' : 'Ver más';
+}
+function ajustarTerminos(raiz){
+  raiz.querySelectorAll('.terminos-box').forEach(box => {
+    const txt = box.querySelector('.terminos-texto');
+    const btn = box.querySelector('.terminos-toggle');
+    if (txt.scrollHeight > txt.clientHeight + 2) { btn.style.display = 'inline-block'; txt.classList.add('recortado'); }
+  });
+}
+
 async function cargarCalendarioEventos(){
   const cont = document.getElementById('calendarioEventos');
   const { data, error } = await sbApa.from('eventos').select('*').order('fecha', { ascending: true });
@@ -623,7 +654,7 @@ async function cargarCalendarioEventos(){
   const pasados = data.filter(e => e.fecha < hoy).reverse();
 
   const renderCard = (e, esPasado) => `
-    <div class="cal-evento-card ${esPasado ? 'pasado' : ''}">
+    <div class="cal-evento-card ${esPasado ? 'pasado' : ''}" ${e.imagen_url ? '' : 'style="grid-template-columns:1fr;"'}>
       ${e.imagen_url ? `<img src="${e.imagen_url}" alt="${e.titulo}">` : ''}
       <div>
         <span class="eyebrow" style="color:var(--spathe);font-size:0.78rem;">
@@ -633,6 +664,7 @@ async function cargarCalendarioEventos(){
         <h3 style="font-size:1.25rem;margin:10px 0 8px;">${e.titulo}</h3>
         ${e.descripcion ? `<p style="color:var(--ink-dim);font-size:0.92rem;margin-bottom:8px;">${e.descripcion}</p>` : ''}
         ${e.ubicacion ? `<div style="color:var(--ink-dim);font-size:0.88rem;">📍 ${e.ubicacion}</div>` : ''}
+        ${terminosHtml(e)}
       </div>
     </div>`;
 
@@ -644,6 +676,7 @@ async function cargarCalendarioEventos(){
     html += '<div class="cal-subtitulo">Anteriores</div>' + pasados.map(e => renderCard(e, true)).join('');
   }
   cont.innerHTML = html;
+  ajustarTerminos(cont);
 }
 
 async function cargarPerfilYActualizarUI(session){

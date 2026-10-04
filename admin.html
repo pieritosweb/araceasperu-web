@@ -190,6 +190,10 @@
           <input type="text" id="eventoDescripcion" placeholder="Breve descripción del evento">
         </div>
         <div class="campo" style="margin-bottom:14px;">
+          <label>Términos y condiciones (opcional)</label>
+          <textarea id="eventoTerminos" rows="16" style="width:100%;min-height:260px;padding:11px 12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);font-family:'Inter',sans-serif;font-size:0.92rem;line-height:1.5;resize:vertical;" placeholder="Pega aquí los términos y condiciones completos del evento. Los saltos de línea y párrafos se respetan tal cual."></textarea>
+        </div>
+        <div class="campo" style="margin-bottom:14px;">
           <label>Imagen del evento (opcional)</label>
           <input type="file" id="eventoImagenInput" accept="image/*">
         </div>
@@ -446,6 +450,7 @@ async function guardarEvento(){
   const hora_texto = horaInicio && horaFin ? `${horaInicio} - ${horaFin}` : (horaInicio || horaFin || '');
   const ubicacion = document.getElementById('eventoUbicacion').value.trim();
   const descripcion = document.getElementById('eventoDescripcion').value.trim();
+  const terminos = document.getElementById('eventoTerminos').value.trim();
   const archivo = document.getElementById('eventoImagenInput').files[0];
   const msgEl = document.getElementById('mensajeEvento');
 
@@ -464,7 +469,7 @@ async function guardarEvento(){
     }
   }
 
-  const payload = { titulo, fecha, hora_texto: hora_texto || null, ubicacion: ubicacion || null, descripcion: descripcion || null };
+  const payload = { titulo, fecha, hora_texto: hora_texto || null, ubicacion: ubicacion || null, descripcion: descripcion || null, terminos: terminos || null };
   if (imagen_url) payload.imagen_url = imagen_url;
 
   const { error } = id
@@ -493,6 +498,7 @@ async function editarEvento(id){
 
   document.getElementById('eventoUbicacion').value = data.ubicacion || '';
   document.getElementById('eventoDescripcion').value = data.descripcion || '';
+  document.getElementById('eventoTerminos').value = data.terminos || '';
   document.getElementById('tituloFormEvento').textContent = '✏️ Editar evento';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -505,6 +511,7 @@ function cancelarEdicionEvento(){
   document.getElementById('eventoHoraFin').value = '';
   document.getElementById('eventoUbicacion').value = '';
   document.getElementById('eventoDescripcion').value = '';
+  document.getElementById('eventoTerminos').value = '';
   document.getElementById('eventoImagenInput').value = '';
   document.getElementById('tituloFormEvento').textContent = '➕ Nuevo evento';
   document.getElementById('mensajeEvento').textContent = '';
